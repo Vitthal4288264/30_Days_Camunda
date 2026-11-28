@@ -1,7 +1,8 @@
 """Structural checks for BPMN 2.0 files, standard library only.
 
 Usage: python tools/validate_bpmn.py [file.bpmn ...]
-With no arguments it checks every .bpmn file under bpmn/.
+With no arguments it checks every .bpmn file under bpmn/ and under the per-day
+snapshot folders Day-*/.
 This does not replace deploying to Camunda; it catches modelling slips early.
 """
 
@@ -79,8 +80,13 @@ def validate_bpmn(source: str) -> list[str]:
     return problems
 
 
+def default_files(root: Path = Path(".")) -> list[Path]:
+    """Every model the repo ships: the cumulative bpmn/ folder and the Day-*/ snapshots."""
+    return sorted(set(root.glob("bpmn/**/*.bpmn")) | set(root.glob("Day-*/**/*.bpmn")))
+
+
 def main(argv: list[str]) -> int:
-    files = [Path(a) for a in argv] or sorted(Path("bpmn").rglob("*.bpmn"))
+    files = [Path(a) for a in argv] or default_files()
     failed = False
     for path in files:
         problems = validate_bpmn(path.read_text(encoding="utf-8"))

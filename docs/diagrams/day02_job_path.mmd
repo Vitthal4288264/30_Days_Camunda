@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    participant B as Broker (engine)
+    participant G as Gateway
+    participant W as Job worker or connector runtime
+    participant X as External system or business logic
+
+    B->>B: token at service task, job created
+    W->>G: activate jobs of that type
+    G->>B: forward the request
+    B-->>W: job with its variables
+    W->>X: do the work, for example call an API
+    X-->>W: result
+    alt success
+        W->>G: complete the job with result variables
+        G->>B: forward
+        B->>B: token moves on
+    else failure
+        W->>G: fail the job, or throw a BPMN error
+        G->>B: forward
+        B->>B: retry, or incident if no retries left
+    end

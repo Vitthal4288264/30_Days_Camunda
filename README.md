@@ -2,13 +2,13 @@
 
 One small, verified piece of work per day for 30 days: BPMN and DMN models, a Java track, a Python track, advanced orchestration, and a final order management project.
 
-The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `progress.json`. Notes for each day are in `docs/`.
+The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `progress.json`. Notes for each day are in `docs/`. Each day also has a self-contained snapshot folder, `Day-1`, `Day-2` and so on, with its own README.
 
 ## Check it
 
 ```bash
-python tools/validate_bpmn.py   # structural checks on every model in bpmn/
-pytest -q                       # tests for the tools
+python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
+pytest -q                       # tests for the tools and the day 2 diagrams
 ```
 
 ## Progress
@@ -16,7 +16,7 @@ pytest -q                       # tests for the tools
 | Day | Topic | Status |
 |----:|-------|:------:|
 | 1 | [Intro, BPMN 2.0, process lifecycle](docs/day01_intro_and_lifecycle.md) | done |
-| 2 | Architecture: broker, gateway, Operate, Tasklist, Optimize, Connectors | |
+| 2 | [Architecture: broker, gateway, Operate, Tasklist, Optimize, Connectors](docs/day02_architecture.md) | done |
 | 3 | BPMN fundamentals: first workflow | |
 | 4 | Gateways: loan approval | |
 | 5 | Events: payment timeout | |

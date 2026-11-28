@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant G as Gateway
+    participant L as Partition leader (broker)
+    participant F as Followers (other brokers)
+    participant E as Exporters
+    participant S as Secondary storage
+    participant U as Operate, Tasklist, Query API
+
+    Note over C,F: Command path, synchronous
+    C->>G: command, for example create an instance (REST or gRPC)
+    G->>L: forward to the leader of the partition
+    L->>F: append to the Raft log and replicate
+    F-->>L: quorum has it, so it is committed
+    L->>L: engine processes it and updates state
+    L-->>G: result
+    G-->>C: response, only after processing
+
+    Note over L,S: Export pipeline, asynchronous
+    L->>E: committed events in log order
+    E->>S: batched writes
+
+    Note over U,S: Query path
+    U->>S: search and read
+    S-->>U: data that may lag behind the engine

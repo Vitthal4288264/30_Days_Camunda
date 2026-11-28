@@ -1,0 +1,43 @@
+flowchart LR
+    subgraph callers["Callers"]
+        direction TB
+        modelers["Camunda Hub and Desktop Modeler<br/>model and deploy<br/>8.10: Hub replaces Web Modeler and Console"]
+        workers["Job workers and other clients<br/>Java, Python, ..."]
+        conn["Connector runtime<br/>outbound connectors act as job workers<br/>inbound: webhooks, queues, polling"]
+    end
+
+    subgraph oc["Orchestration Cluster: one application, scale by adding nodes"]
+        direction TB
+        ui["Operate, Tasklist, Admin<br/>built into the cluster application"]
+        gw["Gateway<br/>REST and gRPC API<br/>stateless entry point"]
+        subgraph zb["Zeebe"]
+            direction TB
+            brokers["Brokers<br/>partitions: Raft log plus RocksDB state<br/>the partition leader runs the engine"]
+            exporters["Exporters<br/>run on the partition leader"]
+        end
+    end
+
+    subgraph storage["Secondary storage: eventually consistent"]
+        direction TB
+        sec[("Elasticsearch, OpenSearch<br/>or an RDBMS from 8.9")]
+        raw[("Raw event indices<br/>Elasticsearch or OpenSearch only")]
+    end
+
+    subgraph bi["Analytics and management"]
+        direction TB
+        optimize["Optimize<br/>business intelligence"]
+        ana[("Optimize analytics indices")]
+        mid["Management Identity<br/>Self-Managed only<br/>authorizes Hub and Optimize"]
+    end
+
+    modelers -->|deploy| gw
+    workers -->|commands, jobs| gw
+    conn -->|jobs, messages| gw
+    ui --> gw
+    gw --> brokers
+    brokers --> exporters
+    exporters -->|aggregated data| sec
+    exporters -->|raw events| raw
+    gw -.->|queries| sec
+    raw -->|importer| optimize
+    optimize --> ana

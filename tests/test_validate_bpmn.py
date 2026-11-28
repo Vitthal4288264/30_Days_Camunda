@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from validate_bpmn import validate_bpmn
+from validate_bpmn import default_files, validate_bpmn
 
 NS = 'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"'
 
@@ -77,5 +77,16 @@ def test_compensation_handler_may_have_no_flows():
 
 
 def test_every_model_in_the_repo_is_valid():
-    for path in sorted(Path("bpmn").rglob("*.bpmn")):
+    models = default_files()
+    assert models, "no models found"
+    for path in models:
         assert validate_bpmn(path.read_text(encoding="utf-8")) == [], path
+
+
+def test_default_files_cover_bpmn_and_day_folders(tmp_path):
+    for rel in ("bpmn/a.bpmn", "Day-2/m/b.bpmn", "Day-10/c.bpmn", "other/d.bpmn", "docs/e.bpmn"):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("<x/>")
+    found = {p.relative_to(tmp_path).as_posix() for p in default_files(tmp_path)}
+    assert found == {"bpmn/a.bpmn", "Day-2/m/b.bpmn", "Day-10/c.bpmn"}
