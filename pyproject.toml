@@ -1,0 +1,9 @@
+[project]
+name = "camunda-30-days-tools"
+version = "0.1.0"
+description = "Helper tools and tests for the 30 Days of Camunda 8.10 repo"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tools"]

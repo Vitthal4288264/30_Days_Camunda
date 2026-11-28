@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_Hello" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="hello-process" name="Hello process" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Hello" name="Process started">
+      <bpmn:outgoing>Flow_ToTask</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_SayHello" name="Say hello">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="say-hello" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToTask</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Hello" name="Process completed">
+      <bpmn:incoming>Flow_ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToTask" sourceRef="StartEvent_Hello" targetRef="Task_SayHello" />
+    <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="Task_SayHello" targetRef="EndEvent_Hello" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Hello">
+    <bpmndi:BPMNPlane id="BPMNPlane_Hello" bpmnElement="hello-process">
+      <bpmndi:BPMNShape id="StartEvent_Hello_di" bpmnElement="StartEvent_Hello">
+        <dc:Bounds x="182" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SayHello_di" bpmnElement="Task_SayHello">
+        <dc:Bounds x="270" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Hello_di" bpmnElement="EndEvent_Hello">
+        <dc:Bounds x="422" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToTask_di" bpmnElement="Flow_ToTask">
+        <di:waypoint x="218" y="120" />
+        <di:waypoint x="270" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEnd_di" bpmnElement="Flow_ToEnd">
+        <di:waypoint x="370" y="120" />
+        <di:waypoint x="422" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

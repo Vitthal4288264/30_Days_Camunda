@@ -1,2 +1,47 @@
-# 30_Days_Camunda
-30 days of Camunda 8.10: BPMN, DMN, Java and Python workers, and an order management project
+# 30 Days of Camunda 8.10
+
+One small, verified piece of work per day for 30 days: BPMN and DMN models, a Java track, a Python track, advanced orchestration, and a final order management project.
+
+The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `progress.json`. Notes for each day are in `docs/`.
+
+## Check it
+
+```bash
+python tools/validate_bpmn.py   # structural checks on every model in bpmn/
+pytest -q                       # tests for the tools
+```
+
+## Progress
+
+| Day | Topic | Status |
+|----:|-------|:------:|
+| 1 | [Intro, BPMN 2.0, process lifecycle](docs/day01_intro_and_lifecycle.md) | done |
+| 2 | Architecture: broker, gateway, Operate, Tasklist, Optimize, Connectors | |
+| 3 | BPMN fundamentals: first workflow | |
+| 4 | Gateways: loan approval | |
+| 5 | Events: payment timeout | |
+| 6 | Variables, FEEL, mappings: conditional routing | |
+| 7 | Deployment, Operate, incidents: week 1 loan approval | |
+| 8 | Java client and authentication | |
+| 9 | Java job workers: customer validation | |
+| 10 | Spring Boot worker application | |
+| 11 | Payment API integration | |
+| 12 | Error handling, retries, BPMN errors | |
+| 13 | Concurrency, backpressure, idempotency | |
+| 14 | Java testing and deployment | |
+| 15 | Python client and authentication | |
+| 16 | Python job workers: customer validation | |
+| 17 | asyncio workers | |
+| 18 | FastAPI customer verification API | |
+| 19 | Python error handling and retries | |
+| 20 | Robust order processing | |
+| 21 | Pytest and Python deployment | |
+| 22 | Call activities and subprocesses | |
+| 23 | Multi-instance: 100 verifications | |
+| 24 | Message correlation: payment confirmation | |
+| 25 | DMN: credit eligibility | |
+| 26 | Compensation: cancellation and refund | |
+| 27 | Security: OAuth2, RBAC, multi-tenancy | |
+| 28 | Operations: Operate, Optimize, monitoring | |
+| 29 | Production deployment architecture | |
+| 30 | Final project and AI agent orchestration | |
