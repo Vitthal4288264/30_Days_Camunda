@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools and the day 2 diagrams
+pytest -q                       # tests for the tools, the day 2 diagrams and the day 3 model
 ```
 
 ## Progress
@@ -17,7 +17,7 @@ pytest -q                       # tests for the tools and the day 2 diagrams
 |----:|-------|:------:|
 | 1 | [Intro, BPMN 2.0, process lifecycle](docs/day01_intro_and_lifecycle.md) | done |
 | 2 | [Architecture: broker, gateway, Operate, Tasklist, Optimize, Connectors](docs/day02_architecture.md) | done |
-| 3 | BPMN fundamentals: first workflow | |
+| 3 | [BPMN fundamentals: first workflow (order intake)](docs/day03_first_workflow.md) | done |
 | 4 | Gateways: loan approval | |
 | 5 | Events: payment timeout | |
 | 6 | Variables, FEEL, mappings: conditional routing | |

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_OrderIntake" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="order-intake" name="Order intake" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_OrderReceived" name="Order received">
+      <bpmn:outgoing>Flow_ReceivedToCheck</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_CheckOrderData" name="Check order data">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="check-order-data" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReceivedToCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_CheckToReview</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_ReviewOrder" name="Review order">
+      <bpmn:extensionElements>
+        <zeebe:assignmentDefinition candidateGroups="order-reviewers" />
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_CheckToReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReviewToConfirm</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_SendConfirmation" name="Send confirmation">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-order-confirmation" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReviewToConfirm</bpmn:incoming>
+      <bpmn:outgoing>Flow_ConfirmToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_OrderConfirmed" name="Order confirmed">
+      <bpmn:incoming>Flow_ConfirmToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ReceivedToCheck" sourceRef="StartEvent_OrderReceived" targetRef="Task_CheckOrderData" />
+    <bpmn:sequenceFlow id="Flow_CheckToReview" sourceRef="Task_CheckOrderData" targetRef="Task_ReviewOrder" />
+    <bpmn:sequenceFlow id="Flow_ReviewToConfirm" sourceRef="Task_ReviewOrder" targetRef="Task_SendConfirmation" />
+    <bpmn:sequenceFlow id="Flow_ConfirmToEnd" sourceRef="Task_SendConfirmation" targetRef="EndEvent_OrderConfirmed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_OrderIntake">
+    <bpmndi:BPMNPlane id="BPMNPlane_OrderIntake" bpmnElement="order-intake">
+      <bpmndi:BPMNShape id="StartEvent_OrderReceived_di" bpmnElement="StartEvent_OrderReceived">
+        <dc:Bounds x="182" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="162" y="145" width="77" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckOrderData_di" bpmnElement="Task_CheckOrderData">
+        <dc:Bounds x="270" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReviewOrder_di" bpmnElement="Task_ReviewOrder">
+        <dc:Bounds x="440" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendConfirmation_di" bpmnElement="Task_SendConfirmation">
+        <dc:Bounds x="610" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OrderConfirmed_di" bpmnElement="EndEvent_OrderConfirmed">
+        <dc:Bounds x="782" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="760" y="145" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ReceivedToCheck_di" bpmnElement="Flow_ReceivedToCheck">
+        <di:waypoint x="218" y="120" />
+        <di:waypoint x="270" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CheckToReview_di" bpmnElement="Flow_CheckToReview">
+        <di:waypoint x="370" y="120" />
+        <di:waypoint x="440" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReviewToConfirm_di" bpmnElement="Flow_ReviewToConfirm">
+        <di:waypoint x="540" y="120" />
+        <di:waypoint x="610" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ConfirmToEnd_di" bpmnElement="Flow_ConfirmToEnd">
+        <di:waypoint x="710" y="120" />
+        <di:waypoint x="782" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
