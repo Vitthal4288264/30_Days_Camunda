@@ -57,8 +57,69 @@ def _check_scope(scope: ET.Element, where: str, problems: list[str]) -> None:
                 has_condition = any(_local(c.tag) == "conditionExpression" for c in flow)
                 if flow.get("sourceRef") == node_id and not has_condition and flow.get("id") != default:
                     problems.append(f"{where}: flow '{flow.get('id')}' leaves {kind} '{node_id}' without a condition or default")
+        if kind in ("exclusiveGateway", "inclusiveGateway") and el.get("default"):
+            _check_default_flow(el, flows, where, problems)
+        if kind == "eventBasedGateway":
+            _check_event_based_gateway(el, nodes, flows, where, problems)
         if kind == "subProcess":
             _check_scope(el, f"{where}/{node_id}", problems)
+
+
+def _has_child(el: ET.Element, *names: str) -> bool:
+    return any(_local(c.tag) in names for c in el)
+
+
+def _check_default_flow(gateway: ET.Element, flows: list[ET.Element], where: str, problems: list[str]) -> None:
+    """The default flow must leave this gateway and, per the 8.10 docs, should carry no condition."""
+    kind, node_id, default = _local(gateway.tag), gateway.get("id"), gateway.get("default")
+    flow = next((f for f in flows if f.get("id") == default), None)
+    if flow is None or flow.get("sourceRef") != node_id:
+        problems.append(f"{where}: default '{default}' of {kind} '{node_id}' is not one of its outgoing flows")
+    elif _has_child(flow, "conditionExpression"):
+        problems.append(f"{where}: default flow '{default}' of {kind} '{node_id}' has a condition, it should not")
+
+
+def _check_event_based_gateway(
+    gateway: ET.Element, nodes: dict[str, ET.Element], flows: list[ET.Element], where: str, problems: list[str]
+) -> None:
+    """8.10 docs: at least two outgoing flows, each to a timer, message or signal intermediate catch event."""
+    node_id = gateway.get("id")
+    leaving = [f for f in flows if f.get("sourceRef") == node_id]
+    if len(leaving) < 2:
+        problems.append(f"{where}: eventBasedGateway '{node_id}' needs at least two outgoing flows")
+    for flow in leaving:
+        target = nodes.get(flow.get("targetRef"))
+        ok = (
+            target is not None
+            and _local(target.tag) == "intermediateCatchEvent"
+            and _has_child(target, "timerEventDefinition", "messageEventDefinition", "signalEventDefinition")
+        )
+        if not ok:
+            problems.append(
+                f"{where}: eventBasedGateway '{node_id}' flow '{flow.get('id')}' must lead to a timer, message "
+                "or signal intermediate catch event"
+            )
+
+
+def _check_messages(root: ET.Element, problems: list[str]) -> None:
+    """Message catch events need a message with a name and a correlationKey (8.10 message events page)."""
+    messages = {el.get("id"): el for el in root if _local(el.tag) == "message"}
+    for event in root.iter():
+        if _local(event.tag) not in ("intermediateCatchEvent", "boundaryEvent", "receiveTask"):
+            continue
+        refs = [d.get("messageRef") for d in event if _local(d.tag) == "messageEventDefinition"]
+        if _local(event.tag) == "receiveTask" and event.get("messageRef"):
+            refs.append(event.get("messageRef"))
+        for ref in refs:
+            message = messages.get(ref)
+            if message is None:
+                problems.append(f"'{event.get('id')}' refers to unknown message '{ref}'")
+                continue
+            subscription = next((e for e in message.iter() if _local(e.tag) == "subscription"), None)
+            if not message.get("name"):
+                problems.append(f"message '{ref}' has no name")
+            if subscription is None or not subscription.get("correlationKey"):
+                problems.append(f"message '{ref}' used by '{event.get('id')}' has no zeebe:subscription correlationKey")
 
 
 def validate_bpmn(source: str) -> list[str]:
@@ -77,6 +138,7 @@ def validate_bpmn(source: str) -> list[str]:
         problems.append("no <process> element")
     for process in processes:
         _check_scope(process, f"process '{process.get('id')}'", problems)
+    _check_messages(root, problems)
     return problems
 
 

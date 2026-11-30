@@ -4,6 +4,7 @@
   "completed": [
     {"day": 1, "feature": "Camunda 8.10 intro, process lifecycle and BPMN validator", "date": "2026-11-28"},
     {"day": 2, "feature": "Camunda 8.10 architecture: Mermaid diagrams and component notes", "date": "2026-11-29"},
-    {"day": 3, "feature": "BPMN fundamentals: first workflow (order intake) with service and user tasks", "date": "2026-11-30"}
+    {"day": 3, "feature": "BPMN fundamentals: first workflow (order intake) with service and user tasks", "date": "2026-11-30"},
+    {"day": 4, "feature": "Gateways: loan approval workflow with parallel, inclusive, exclusive and event-based gateways", "date": "2026-12-01"}
   ]
 }
