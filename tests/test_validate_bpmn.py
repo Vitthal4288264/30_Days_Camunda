@@ -126,7 +126,9 @@ EVENT_GATEWAY = (
 
 
 def test_event_based_gateway_with_timer_and_signal_passes():
-    assert validate_bpmn(model(EVENT_GATEWAY.format(second="<bpmn:signalEventDefinition/>"))) == []
+    # the signal event must reference a named signal (checked since day 5), so the fixture defines one
+    source = model(EVENT_GATEWAY.format(second='<bpmn:signalEventDefinition signalRef="go"/>'))
+    assert validate_bpmn(source.replace("<bpmn:process", '<bpmn:signal id="go" name="go"/><bpmn:process')) == []
 
 
 def test_event_based_gateway_needs_event_definitions_on_its_targets():
@@ -193,3 +195,160 @@ def test_message_catch_event_needs_a_known_named_message():
         '<zeebe:subscription correlationKey="= orderId"/></bpmn:extensionElements></bpmn:message>'
     )
     assert any("has no name" in p for p in validate_bpmn(message_model(unnamed)))
+
+
+# ---- boundary events, timers, error / signal / escalation references (day 5) -------------------------
+
+ZEEBE = 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"'
+
+
+def boundary_model(*boundaries: str, defs: str = "", host: str = '<bpmn:serviceTask id="t"/>') -> str:
+    """start -> host -> end, plus one end event 'x<i>' per boundary event 'b<i>' (ids are in the snippets)."""
+    ends = "".join(f'<bpmn:endEvent id="x{i}"/><bpmn:sequenceFlow id="fx{i}" sourceRef="b{i}" targetRef="x{i}"/>'
+                   for i in range(len(boundaries)))
+    return (
+        f'<bpmn:definitions {NS} {ZEEBE}>{defs}<bpmn:process id="p" isExecutable="true">'
+        f'<bpmn:startEvent id="s"/>{host}<bpmn:endEvent id="e"/>'
+        '<bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="t"/><bpmn:sequenceFlow id="f2" sourceRef="t" targetRef="e"/>'
+        + "".join(boundaries) + ends + "</bpmn:process></bpmn:definitions>"
+    )
+
+
+def timer(i: int, body: str, extra: str = "") -> str:
+    return (f'<bpmn:boundaryEvent id="b{i}" attachedToRef="t"{extra}>'
+            f"<bpmn:timerEventDefinition>{body}</bpmn:timerEventDefinition></bpmn:boundaryEvent>")
+
+
+def test_interrupting_duration_and_non_interrupting_cycle_pass():
+    both = boundary_model(
+        timer(0, "<bpmn:timeDuration>PT30M</bpmn:timeDuration>"),
+        timer(1, "<bpmn:timeCycle>R2/PT10M</bpmn:timeCycle>", ' cancelActivity="false"'),
+    )
+    assert validate_bpmn(both) == []
+
+
+def test_interrupting_boundary_timer_cannot_be_a_cycle():
+    problems = validate_bpmn(boundary_model(timer(0, "<bpmn:timeCycle>R2/PT10M</bpmn:timeCycle>")))
+    assert any("'b0'" in p and "cannot use a timeCycle" in p for p in problems)
+
+
+def test_timer_needs_exactly_one_definition_with_a_value():
+    none = validate_bpmn(boundary_model(timer(0, "")))
+    two = validate_bpmn(boundary_model(timer(0, "<bpmn:timeDuration>PT1M</bpmn:timeDuration><bpmn:timeDate>2030-01-01T00:00:00Z</bpmn:timeDate>")))
+    empty = validate_bpmn(boundary_model(timer(0, "<bpmn:timeDuration> </bpmn:timeDuration>")))
+    assert any("exactly one of" in p for p in none + two)
+    assert any("empty timeDuration" in p for p in empty)
+
+
+def test_static_durations_must_be_iso_8601_but_expressions_are_left_alone():
+    good = ["PT15S", "PT1H30M", "P14D", "P14DT1H30M", "P2W", "P3Y6M4DT12H30M5S"]
+    for text in good:
+        assert validate_bpmn(boundary_model(timer(0, f"<bpmn:timeDuration>{text}</bpmn:timeDuration>"))) == [], text
+    for text in ["30m", "PT", "P", "1H", "PT1H30", "PTM5"]:
+        problems = validate_bpmn(boundary_model(timer(0, f"<bpmn:timeDuration>{text}</bpmn:timeDuration>")))
+        assert any("not an ISO 8601 duration" in p for p in problems), text
+    expression = timer(0, "<bpmn:timeDuration>= remainingTime</bpmn:timeDuration>")
+    assert validate_bpmn(boundary_model(expression)) == []
+
+
+def test_boundary_event_must_attach_to_an_activity():
+    to_gateway = boundary_model(timer(0, "<bpmn:timeDuration>PT1M</bpmn:timeDuration>").replace('"t"', '"g"'),
+                                host='<bpmn:serviceTask id="t"/><bpmn:exclusiveGateway id="g"/>')
+    assert any("not attached to an activity ('g')" in p for p in validate_bpmn(to_gateway))
+    unknown = timer(0, "<bpmn:timeDuration>PT1M</bpmn:timeDuration>").replace('"t"', '"nope"')
+    assert any("('nope')" in p for p in validate_bpmn(boundary_model(unknown)))
+
+
+def test_boundary_event_must_share_the_scope_of_its_activity():
+    inner = '<bpmn:subProcess id="sub"><bpmn:startEvent id="is"/><bpmn:serviceTask id="deep"/><bpmn:endEvent id="ie"/></bpmn:subProcess>'
+    outside = timer(0, "<bpmn:timeDuration>PT1M</bpmn:timeDuration>").replace('"t"', '"deep"')
+    problems = validate_bpmn(boundary_model(outside, host=inner.replace('id="sub"', 'id="t"')))
+    assert any("different scope than its activity 'deep'" in p for p in problems)
+
+
+def test_boundary_event_needs_exactly_one_event_definition():
+    bare = '<bpmn:boundaryEvent id="b0" attachedToRef="t"/>'
+    assert any("exactly one event definition" in p for p in validate_bpmn(boundary_model(bare)))
+    double = ('<bpmn:boundaryEvent id="b0" attachedToRef="t"><bpmn:timerEventDefinition><bpmn:timeDuration>PT1M</bpmn:timeDuration>'
+              "</bpmn:timerEventDefinition><bpmn:signalEventDefinition/></bpmn:boundaryEvent>")
+    assert any("exactly one event definition" in p for p in validate_bpmn(boundary_model(double)))
+
+
+def err(i: int, ref: str = "", extra: str = "") -> str:
+    ref_attr = f' errorRef="{ref}"' if ref else ""
+    return (f'<bpmn:boundaryEvent id="b{i}" attachedToRef="t"{extra}>'
+            f"<bpmn:errorEventDefinition{ref_attr}/></bpmn:boundaryEvent>")
+
+
+ERRORS = '<bpmn:error id="e1" errorCode="PAYMENT_REJECTED"/><bpmn:error id="e2" errorCode="OTHER"/><bpmn:error id="e3" errorCode="PAYMENT_REJECTED"/>'
+
+
+def test_error_boundary_event_with_an_error_code_passes_and_catch_all_is_allowed():
+    assert validate_bpmn(boundary_model(err(0, "e1"), defs=ERRORS)) == []
+    assert validate_bpmn(boundary_model(err(0, "e1"), err(1), defs=ERRORS)) == []  # a code plus a catch-all
+
+
+def test_error_boundary_event_must_be_interrupting():
+    problems = validate_bpmn(boundary_model(err(0, "e1", ' cancelActivity="false"'), defs=ERRORS))
+    assert any("'b0'" in p and "must be interrupting" in p for p in problems)
+
+
+def test_error_reference_must_exist_and_have_an_error_code():
+    assert any("unknown error 'ghost'" in p for p in validate_bpmn(boundary_model(err(0, "ghost"), defs=ERRORS)))
+    no_code = '<bpmn:error id="e1" name="Rejected"/>'
+    assert any("has no errorCode" in p for p in validate_bpmn(boundary_model(err(0, "e1"), defs=no_code)))
+
+
+def test_a_scope_cannot_catch_the_same_error_code_twice_or_have_two_catch_alls():
+    same_code = validate_bpmn(boundary_model(err(0, "e1"), err(1, "e3"), defs=ERRORS))
+    assert any("two error catch events for error code 'PAYMENT_REJECTED'" in p for p in same_code)
+    two_catch_alls = validate_bpmn(boundary_model(err(0), err(1), defs=ERRORS))
+    assert any("error catch-all" in p for p in two_catch_alls)
+    assert validate_bpmn(boundary_model(err(0, "e1"), err(1, "e2"), defs=ERRORS)) == []
+
+
+def test_error_end_event_must_reference_an_error():
+    body = ('<bpmn:startEvent id="s"/><bpmn:endEvent id="e"><bpmn:errorEventDefinition/></bpmn:endEvent>'
+            '<bpmn:sequenceFlow id="f" sourceRef="s" targetRef="e"/>')
+    assert any("without errorRef" in p for p in validate_bpmn(model(body)))
+
+
+def sig(i: int, ref: str, extra: str = "") -> str:
+    return (f'<bpmn:boundaryEvent id="b{i}" attachedToRef="t"{extra}>'
+            f'<bpmn:signalEventDefinition signalRef="{ref}"/></bpmn:boundaryEvent>')
+
+
+def test_signal_boundary_events_need_named_signals_with_distinct_names_per_activity():
+    signals = '<bpmn:signal id="s1" name="stop"/><bpmn:signal id="s2" name="stop"/><bpmn:signal id="s3" name="pause"/><bpmn:signal id="s4"/>'
+    assert validate_bpmn(boundary_model(sig(0, "s1"), sig(1, "s3", ' cancelActivity="false"'), defs=signals)) == []
+    assert any("two signal boundary events named 'stop'" in p for p in validate_bpmn(boundary_model(sig(0, "s1"), sig(1, "s2"), defs=signals)))
+    assert any("has no name" in p for p in validate_bpmn(boundary_model(sig(0, "s4"), defs=signals)))
+    assert any("unknown signal" in p for p in validate_bpmn(boundary_model(sig(0, "zzz"), defs=signals)))
+
+
+def test_message_boundary_events_on_one_activity_need_distinct_names():
+    def msg(i, ref):
+        return f'<bpmn:boundaryEvent id="b{i}" attachedToRef="t"><bpmn:messageEventDefinition messageRef="{ref}"/></bpmn:boundaryEvent>'
+    key = '<bpmn:extensionElements><zeebe:subscription correlationKey="= orderId"/></bpmn:extensionElements>'
+    defs = "".join(f'<bpmn:message id="m{n}" name="{name}">{key}</bpmn:message>' for n, name in ((1, "a"), (2, "a"), (3, "b")))
+    assert validate_bpmn(boundary_model(msg(0, "m1"), msg(1, "m3"), defs=defs)) == []
+    assert any("two message boundary events named 'a'" in p for p in validate_bpmn(boundary_model(msg(0, "m1"), msg(1, "m2"), defs=defs)))
+
+
+def test_escalation_catch_events_follow_the_same_code_rules():
+    def esc(i, ref):
+        ref_attr = f' escalationRef="{ref}"' if ref else ""
+        return f'<bpmn:boundaryEvent id="b{i}" attachedToRef="t" cancelActivity="false"><bpmn:escalationEventDefinition{ref_attr}/></bpmn:boundaryEvent>'
+    defs = '<bpmn:escalation id="a" escalationCode="LATE"/><bpmn:escalation id="b" escalationCode="LATE"/><bpmn:escalation id="c" name="x"/>'
+    assert validate_bpmn(boundary_model(esc(0, "a"), esc(1, ""), defs=defs)) == []
+    assert any("two escalation catch events for escalation code 'LATE'" in p for p in validate_bpmn(boundary_model(esc(0, "a"), esc(1, "b"), defs=defs)))
+    assert any("has no escalationCode" in p for p in validate_bpmn(boundary_model(esc(0, "c"), defs=defs)))
+
+
+def test_receive_task_needs_a_message_reference():
+    host = '<bpmn:receiveTask id="t"{ref}/>'
+    key = '<bpmn:extensionElements><zeebe:subscription correlationKey="= orderId"/></bpmn:extensionElements>'
+    defs = f'<bpmn:message id="m" name="paid">{key}</bpmn:message>'
+    assert validate_bpmn(boundary_model(defs=defs, host=host.format(ref=' messageRef="m"'))) == []
+    assert any("receiveTask 't' has no messageRef" in p for p in validate_bpmn(boundary_model(defs=defs, host=host.format(ref=""))))
+    assert any("unknown message 'ghost'" in p for p in validate_bpmn(boundary_model(defs=defs, host=host.format(ref=' messageRef="ghost"'))))

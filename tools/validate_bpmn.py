@@ -8,6 +8,7 @@ This does not replace deploying to Camunda; it catches modelling slips early.
 
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -20,6 +21,16 @@ FLOW_NODES = {
     "exclusiveGateway", "parallelGateway", "inclusiveGateway", "eventBasedGateway",
     "intermediateCatchEvent", "intermediateThrowEvent", "boundaryEvent",
 }
+ACTIVITIES = {
+    "task", "serviceTask", "userTask", "scriptTask", "sendTask", "receiveTask", "businessRuleTask", "manualTask",
+    "callActivity", "subProcess",
+}
+EVENT_DEFINITIONS = {
+    "timerEventDefinition", "messageEventDefinition", "errorEventDefinition", "signalEventDefinition",
+    "escalationEventDefinition", "conditionalEventDefinition", "compensateEventDefinition",
+}
+# ISO 8601 duration as the 8.10 timer page describes it: P, Y, M, W, D, T, H, M, S designators.
+ISO_DURATION = re.compile(r"^P(?!$)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$")
 
 
 def _local(tag: str) -> str:
@@ -108,8 +119,11 @@ def _check_messages(root: ET.Element, problems: list[str]) -> None:
         if _local(event.tag) not in ("intermediateCatchEvent", "boundaryEvent", "receiveTask"):
             continue
         refs = [d.get("messageRef") for d in event if _local(d.tag) == "messageEventDefinition"]
-        if _local(event.tag) == "receiveTask" and event.get("messageRef"):
-            refs.append(event.get("messageRef"))
+        if _local(event.tag) == "receiveTask":
+            if event.get("messageRef"):
+                refs.append(event.get("messageRef"))
+            else:
+                problems.append(f"receiveTask '{event.get('id')}' has no messageRef")
         for ref in refs:
             message = messages.get(ref)
             if message is None:
@@ -120,6 +134,114 @@ def _check_messages(root: ET.Element, problems: list[str]) -> None:
                 problems.append(f"message '{ref}' has no name")
             if subscription is None or not subscription.get("correlationKey"):
                 problems.append(f"message '{ref}' used by '{event.get('id')}' has no zeebe:subscription correlationKey")
+
+
+def _attr_text(el: ET.Element, name: str) -> str:
+    child = next((c for c in el if _local(c.tag) == name), None)
+    return (child.text or "").strip() if child is not None else ""
+
+
+def _check_timer(definition: ET.Element, owner: str, interrupting: bool, problems: list[str]) -> None:
+    """8.10 timer page: exactly one of date, duration or cycle; an interrupting boundary timer cannot be a cycle."""
+    kinds = [_local(c.tag) for c in definition if _local(c.tag) in ("timeDate", "timeDuration", "timeCycle")]
+    if len(kinds) != 1:
+        problems.append(f"timer of '{owner}' must define exactly one of timeDate, timeDuration or timeCycle")
+        return
+    kind, text = kinds[0], _attr_text(definition, kinds[0])
+    if not text:
+        problems.append(f"timer of '{owner}' has an empty {kind}")
+    elif kind == "timeDuration" and not text.startswith("=") and not ISO_DURATION.match(text):
+        problems.append(f"timer of '{owner}' has a timeDuration '{text}' that is not an ISO 8601 duration")
+    if kind == "timeCycle" and interrupting:
+        problems.append(f"interrupting boundary timer '{owner}' cannot use a timeCycle, only a duration or a date")
+
+
+def _check_boundary_events(root: ET.Element, problems: list[str]) -> None:
+    """Boundary events sit on an activity of the same scope and carry exactly one event definition.
+
+    Rules per event kind come from the 8.10 pages: timer (see _check_timer), error boundary events must be
+    interrupting, message and signal boundary events on one activity need distinct names, and a scope may not hold
+    two error (or escalation) catch events with the same code or two catch-all events.
+    """
+    parents = {child: parent for parent in root.iter() for child in parent}
+    by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
+    refs = {kind: {el.get("id"): el for el in root if _local(el.tag) == kind} for kind in ("message", "signal")}
+    seen_per_host: dict[tuple[str, str], set[str]] = {}
+    codes_per_scope: dict[tuple[int, str], set[str | None]] = {}
+    for event in (el for el in root.iter() if _local(el.tag) == "boundaryEvent"):
+        eid, host_id = event.get("id"), event.get("attachedToRef")
+        host = by_id.get(host_id)
+        if host is None or _local(host.tag) not in ACTIVITIES:
+            problems.append(f"boundary event '{eid}' is not attached to an activity ('{host_id}')")
+        elif parents.get(host) is not parents.get(event):
+            problems.append(f"boundary event '{eid}' is in a different scope than its activity '{host_id}'")
+        definitions = [c for c in event if _local(c.tag) in EVENT_DEFINITIONS]
+        if len(definitions) != 1:
+            problems.append(f"boundary event '{eid}' must have exactly one event definition")
+            continue
+        definition, kind = definitions[0], _local(definitions[0].tag)
+        interrupting = event.get("cancelActivity") != "false"
+        if kind == "timerEventDefinition":
+            _check_timer(definition, eid, interrupting, problems)
+        elif kind == "errorEventDefinition":
+            if not interrupting:
+                problems.append(f"error boundary event '{eid}' must be interrupting (cancelActivity is not false)")
+            error = by_id.get(definition.get("errorRef"))
+            code = error.get("errorCode") if error is not None else None
+            scope = (id(parents.get(event)), "error")
+            if code in codes_per_scope.setdefault(scope, set()):
+                what = f"error code '{code}'" if code else "an error catch-all"
+                problems.append(f"scope of '{eid}' has two error catch events for {what}")
+            codes_per_scope[scope].add(code)
+        elif kind == "escalationEventDefinition":
+            escalation = by_id.get(definition.get("escalationRef"))
+            code = escalation.get("escalationCode") if escalation is not None else None
+            scope = (id(parents.get(event)), "escalation")
+            if code in codes_per_scope.setdefault(scope, set()):
+                what = f"escalation code '{code}'" if code else "an escalation catch-all"
+                problems.append(f"scope of '{eid}' has two escalation catch events for {what}")
+            codes_per_scope[scope].add(code)
+        if kind in ("messageEventDefinition", "signalEventDefinition"):
+            ref = definition.get("messageRef" if kind == "messageEventDefinition" else "signalRef")
+            target = refs["message" if kind == "messageEventDefinition" else "signal"].get(ref)
+            name = target.get("name") if target is not None else None
+            if name and name in seen_per_host.setdefault((host_id, kind), set()):
+                problems.append(f"activity '{host_id}' has two {kind[:-15]} boundary events named '{name}'")
+            if name:
+                seen_per_host[(host_id, kind)].add(name)
+
+
+def _check_event_references(root: ET.Element, problems: list[str]) -> None:
+    """Error, escalation and signal events must point at a definition with a code or name (8.10 event pages).
+
+    An error or escalation catch event (boundary or start event) may omit the reference and then catches everything;
+    a throw event may not.
+    """
+    parents = {child: parent for parent in root.iter() for child in parent}
+    by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
+    wanted = {
+        "errorEventDefinition": ("errorRef", "error", "errorCode"),
+        "escalationEventDefinition": ("escalationRef", "escalation", "escalationCode"),
+        "signalEventDefinition": ("signalRef", "signal", "name"),
+    }
+    for definition in root.iter():
+        kind = _local(definition.tag)
+        if kind not in wanted:
+            continue
+        ref_attr, target_kind, field = wanted[kind]
+        owner = parents.get(definition)
+        owner_id = owner.get("id") if owner is not None else "?"
+        ref = definition.get(ref_attr)
+        if not ref:
+            catches_all = kind != "signalEventDefinition" and _local(owner.tag) in ("boundaryEvent", "startEvent")
+            if not catches_all:
+                problems.append(f"'{owner_id}' has a {kind[:-15]} event definition without {ref_attr}")
+            continue
+        target = by_id.get(ref)
+        if target is None or _local(target.tag) != target_kind:
+            problems.append(f"'{owner_id}' refers to unknown {target_kind} '{ref}'")
+        elif not target.get(field):
+            problems.append(f"{target_kind} '{ref}' used by '{owner_id}' has no {field}")
 
 
 def validate_bpmn(source: str) -> list[str]:
@@ -139,6 +261,8 @@ def validate_bpmn(source: str) -> list[str]:
     for process in processes:
         _check_scope(process, f"process '{process.get('id')}'", problems)
     _check_messages(root, problems)
+    _check_boundary_events(root, problems)
+    _check_event_references(root, problems)
     return problems
 
 
