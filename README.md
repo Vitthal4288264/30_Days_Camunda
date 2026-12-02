@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the day 2 diagrams and the day 3, 4 and 5 models
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams and the day 3 to 6 models
 ```
 
 ## Progress
@@ -20,7 +20,7 @@ pytest -q                       # tests for the tools, the day 2 diagrams and th
 | 3 | [BPMN fundamentals: first workflow (order intake)](docs/day03_first_workflow.md) | done |
 | 4 | [Gateways: loan approval workflow](docs/day04_loan_approval.md) | done |
 | 5 | [Events: payment timeout workflow](docs/day05_payment_timeout.md) | done |
-| 6 | Variables, FEEL, mappings: conditional routing | |
+| 6 | [Variables, FEEL, mappings: conditional routing](docs/day06_conditional_routing.md), [FEEL notes](docs/day06_feel_notes.md) | done |
 | 7 | Deployment, Operate, incidents: week 1 loan approval | |
 | 8 | Java client and authentication | |
 | 9 | Java job workers: customer validation | |

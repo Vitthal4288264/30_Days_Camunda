@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from feel_subset import KEYWORDS
+
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 FLOW_NODES = {
     "startEvent", "endEvent", "task", "serviceTask", "userTask", "scriptTask", "sendTask",
@@ -244,6 +246,54 @@ def _check_event_references(root: ET.Element, problems: list[str]) -> None:
             problems.append(f"{target_kind} '{ref}' used by '{owner_id}' has no {field}")
 
 
+VARIABLE_NAME = re.compile(r"^[^\W\d]\w*$")
+
+
+def _check_expressions_and_mappings(root: ET.Element, problems: list[str]) -> None:
+    """Condition expressions, variable mappings and script tasks (8.10 expressions, variables and script task pages).
+
+    A condition must be an expression, so its text starts with '='; without it the text is a static value, not a
+    boolean. Every mapping needs a target, and the variable at the start of the target path must be a legal name:
+    no leading digit, no whitespace or operator, not a literal or keyword. A source may be empty (it maps null).
+    A script task with an inline FEEL expression needs the expression and the name of its result variable.
+    """
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for condition in (el for el in root.iter() if _local(el.tag) == "conditionExpression"):
+        owner = parents[condition].get("id")
+        if not (condition.text or "").strip().startswith("="):
+            problems.append(f"condition of flow '{owner}' does not start with '=', so it is not an expression")
+    for mapping in (el for el in root.iter() if _local(el.tag) in ("input", "output")):
+        if _local(parents[mapping].tag) != "ioMapping":
+            continue
+        target = (mapping.get("target") or "").strip()
+        owner = next(
+            (p.get("id") for p in iter_ancestors(mapping, parents) if _local(p.tag) in FLOW_NODES), "?"
+        )
+        if not target:
+            problems.append(f"a {_local(mapping.tag)} mapping of '{owner}' has no target")
+            continue
+        name = target.split(".")[0]
+        if not VARIABLE_NAME.match(name) or name in KEYWORDS:
+            problems.append(f"{_local(mapping.tag)} mapping of '{owner}' has an illegal variable name '{name}' in target '{target}'")
+        if any(not part for part in target.split(".")):
+            problems.append(f"{_local(mapping.tag)} mapping of '{owner}' has an empty segment in target '{target}'")
+    for task in (el for el in root.iter() if _local(el.tag) == "scriptTask"):
+        script = next((e for e in task.iter() if _local(e.tag) == "script"), None)
+        job = next((e for e in task.iter() if _local(e.tag) == "taskDefinition"), None)
+        if script is None and job is None:
+            problems.append(f"scriptTask '{task.get('id')}' has neither a zeebe:script nor a zeebe:taskDefinition")
+        elif script is not None and not (script.get("expression") or "").strip():
+            problems.append(f"scriptTask '{task.get('id')}' has a zeebe:script without an expression")
+        elif script is not None and not (script.get("resultVariable") or "").strip():
+            problems.append(f"scriptTask '{task.get('id')}' has a zeebe:script without a resultVariable")
+
+
+def iter_ancestors(el: ET.Element, parents: dict[ET.Element, ET.Element]):
+    while el in parents:
+        el = parents[el]
+        yield el
+
+
 def validate_bpmn(source: str) -> list[str]:
     """Return a list of problems; an empty list means the model passed."""
     try:
@@ -263,6 +313,7 @@ def validate_bpmn(source: str) -> list[str]:
     _check_messages(root, problems)
     _check_boundary_events(root, problems)
     _check_event_references(root, problems)
+    _check_expressions_and_mappings(root, problems)
     return problems
 
 

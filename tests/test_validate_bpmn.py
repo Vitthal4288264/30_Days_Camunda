@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from validate_bpmn import default_files, validate_bpmn
 
 NS = 'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"'
@@ -352,3 +354,61 @@ def test_receive_task_needs_a_message_reference():
     assert validate_bpmn(boundary_model(defs=defs, host=host.format(ref=' messageRef="m"'))) == []
     assert any("receiveTask 't' has no messageRef" in p for p in validate_bpmn(boundary_model(defs=defs, host=host.format(ref=""))))
     assert any("unknown message 'ghost'" in p for p in validate_bpmn(boundary_model(defs=defs, host=host.format(ref=' messageRef="ghost"'))))
+
+
+# ---- conditions, variable mappings and script tasks (day 6) -------------------------------------
+
+ZEEBE = 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"'
+
+
+def zmodel(body: str) -> str:
+    return model(body).replace(NS, f"{NS} {ZEEBE}", 1)
+
+
+def task_with(extension: str, kind: str = "serviceTask") -> str:
+    return zmodel(
+        f'<bpmn:startEvent id="s"/><bpmn:{kind} id="t"><bpmn:extensionElements>{extension}</bpmn:extensionElements></bpmn:{kind}>'
+        '<bpmn:endEvent id="e"/><bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="t"/>'
+        '<bpmn:sequenceFlow id="f2" sourceRef="t" targetRef="e"/>'
+    )
+
+
+def test_a_condition_without_an_equals_sign_is_not_an_expression():
+    bad = GATEWAY.format(default='default="f2"').replace("=x<", "x<")
+    assert any("'f1'" in p and "does not start with '='" in p for p in validate_bpmn(model(bad)))
+
+
+def test_mappings_with_legal_targets_pass_and_a_missing_source_is_allowed():
+    ok = task_with(
+        '<zeebe:taskDefinition type="x"/><zeebe:ioMapping><zeebe:input source="=a.b" target="sender.name"/>'
+        '<zeebe:input target="empty"/><zeebe:output source="=r" target="result_1"/></zeebe:ioMapping>'
+    )
+    assert validate_bpmn(ok) == []
+
+
+@pytest.mark.parametrize("target, fragment", [
+    ("", "has no target"), ("1stChoice", "illegal variable name '1stChoice'"),
+    ("order number", "illegal variable name 'order number'"), ("tracking-id", "illegal variable name 'tracking-id'"),
+    ("null", "illegal variable name 'null'"), ("if", "illegal variable name 'if'"),
+    ("a..b", "empty segment"),
+])
+def test_illegal_mapping_targets_are_reported(target, fragment):
+    bad = task_with(f'<zeebe:ioMapping><zeebe:input source="=a" target="{target}"/></zeebe:ioMapping>')
+    assert any(fragment in p and "'t'" in p for p in validate_bpmn(bad)), validate_bpmn(bad)
+
+
+def test_output_mappings_are_checked_like_input_mappings():
+    bad = task_with('<zeebe:ioMapping><zeebe:output source="=a" target="x y"/></zeebe:ioMapping>')
+    assert any("output mapping" in p and "'x y'" in p for p in validate_bpmn(bad))
+
+
+def test_script_task_needs_an_expression_and_a_result_variable_or_a_job_type():
+    ok = task_with('<zeebe:script expression="=a + b" resultVariable="sum"/>', "scriptTask")
+    assert validate_bpmn(ok) == []
+    assert validate_bpmn(task_with('<zeebe:taskDefinition type="script"/>', "scriptTask")) == []
+    problems = validate_bpmn(task_with("", "scriptTask"))
+    assert any("neither a zeebe:script nor a zeebe:taskDefinition" in p for p in problems)
+    problems = validate_bpmn(task_with('<zeebe:script resultVariable="sum"/>', "scriptTask"))
+    assert any("without an expression" in p for p in problems)
+    problems = validate_bpmn(task_with('<zeebe:script expression="=a + b"/>', "scriptTask"))
+    assert any("without a resultVariable" in p for p in problems)
