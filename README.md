@@ -8,8 +8,10 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams and the day 3 to 6 models
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams and the day 3 to 7 models
 ```
+
+To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](docs/day07_deploy_and_troubleshoot.md). `python tools/camunda_ops.py deploy --dry-run` works without one.
 
 ## Progress
 
@@ -21,7 +23,7 @@ pytest -q                       # tests for the tools, the FEEL stand-in, the da
 | 4 | [Gateways: loan approval workflow](docs/day04_loan_approval.md) | done |
 | 5 | [Events: payment timeout workflow](docs/day05_payment_timeout.md) | done |
 | 6 | [Variables, FEEL, mappings: conditional routing](docs/day06_conditional_routing.md), [FEEL notes](docs/day06_feel_notes.md) | done |
-| 7 | Deployment, Operate, incidents: week 1 loan approval | |
+| 7 | [Deployment, Operate, incidents: week 1 loan approval](docs/day07_deploy_and_troubleshoot.md), [runbook](docs/day07_troubleshooting_runbook.md) | done |
 | 8 | Java client and authentication | |
 | 9 | Java job workers: customer validation | |
 | 10 | Spring Boot worker application | |

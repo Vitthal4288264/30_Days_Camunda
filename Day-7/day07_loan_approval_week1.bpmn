@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_LoanApprovalWeek1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="loan-approval-week1" name="Loan approval (week 1)" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_ApplicationReceived" name="Loan application received">
+      <bpmn:outgoing>Flow_StartToSplit</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="Gateway_ChecksSplit" name="Start both checks">
+      <bpmn:incoming>Flow_StartToSplit</bpmn:incoming>
+      <bpmn:outgoing>Flow_SplitToCredit</bpmn:outgoing>
+      <bpmn:outgoing>Flow_SplitToIdentity</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="Task_CheckCreditScore" name="Check credit score">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="check-credit-score" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=application.applicantName" target="applicant" />
+          <zeebe:input source="=application.loanAmount" target="amount" />
+          <zeebe:input source="=applicationId" target="reference" />
+          <zeebe:output source="=creditReport.score" target="creditScore" />
+          <zeebe:output source="=creditReport.bureau" target="creditBureau" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SplitToCredit</bpmn:incoming>
+      <bpmn:outgoing>Flow_CreditToJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_VerifyIdentity" name="Verify identity">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="verify-identity" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=application.applicantName" target="applicant" />
+          <zeebe:output source="=identity.verified" target="identityVerified" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SplitToIdentity</bpmn:incoming>
+      <bpmn:outgoing>Flow_IdentityToJoin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gateway_ChecksJoin" name="Both checks done">
+      <bpmn:incoming>Flow_CreditToJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_IdentityToJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinToClassify</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:scriptTask id="Task_ClassifyRisk" name="Classify risk">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=if creditScore instance of number then (if creditScore &gt;= 700 then &#34;low&#34; else if creditScore &gt;= 500 then &#34;medium&#34; else &#34;high&#34;) else &#34;unknown&#34;" resultVariable="riskBand" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_JoinToClassify</bpmn:incoming>
+      <bpmn:outgoing>Flow_ClassifyToRoute</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:exclusiveGateway id="Gateway_Route" name="Which route?" default="Flow_RouteToReview">
+      <bpmn:incoming>Flow_ClassifyToRoute</bpmn:incoming>
+      <bpmn:outgoing>Flow_RouteToReject</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RouteToAuto</bpmn:outgoing>
+      <bpmn:outgoing>Flow_RouteToReview</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_RejectedByChecks" name="Rejected by checks">
+      <bpmn:incoming>Flow_RouteToReject</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_UnderwriterReview" name="Underwriter review">
+      <bpmn:extensionElements>
+        <zeebe:assignmentDefinition candidateGroups="underwriters" />
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_RouteToReview</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReviewToMerge</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="Boundary_ReviewReminder" name="Reminder due" attachedToRef="Task_UnderwriterReview" cancelActivity="false">
+      <bpmn:outgoing>Flow_ReminderToTask</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeCycle>=get or else(reviewReminderCycle, "R3/P1D")</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_RemindUnderwriter" name="Remind underwriter">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="remind-underwriter" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=applicationId" target="reference" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReminderToTask</bpmn:incoming>
+      <bpmn:outgoing>Flow_RemindToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_ReminderSent" name="Reminder sent">
+      <bpmn:incoming>Flow_RemindToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="Boundary_ReviewDeadline" name="Review deadline" attachedToRef="Task_UnderwriterReview">
+      <bpmn:outgoing>Flow_DeadlineToSenior</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration>=get or else(reviewDeadline, "P5D")</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Task_SeniorReview" name="Senior underwriter review">
+      <bpmn:extensionElements>
+        <zeebe:assignmentDefinition candidateGroups="senior-underwriters" />
+        <zeebe:userTask />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DeadlineToSenior</bpmn:incoming>
+      <bpmn:outgoing>Flow_SeniorToMerge</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_ReviewMerge">
+      <bpmn:incoming>Flow_ReviewToMerge</bpmn:incoming>
+      <bpmn:incoming>Flow_SeniorToMerge</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeToApproved</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_Approved" name="Approved?">
+      <bpmn:incoming>Flow_MergeToApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_ApprovedYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ApprovedNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_RejectedByUnderwriter" name="Rejected by underwriter">
+      <bpmn:incoming>Flow_ApprovedNo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_OfferMerge">
+      <bpmn:incoming>Flow_RouteToAuto</bpmn:incoming>
+      <bpmn:incoming>Flow_ApprovedYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeToOffer</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_SendOffer" name="Send loan offer">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-loan-offer" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=application.applicantName" target="applicant" />
+          <zeebe:input source="=application.loanAmount" target="amount" />
+          <zeebe:input source="=get or else(offerValidity, &#34;P14D&#34;)" target="validFor" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_MergeToOffer</bpmn:incoming>
+      <bpmn:outgoing>Flow_OfferToGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="Gateway_Response" name="Applicant response?">
+      <bpmn:incoming>Flow_OfferToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_GatewayToAccept</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GatewayToDecline</bpmn:outgoing>
+      <bpmn:outgoing>Flow_GatewayToExpired</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Catch_Accepted" name="Applicant accepts">
+      <bpmn:incoming>Flow_GatewayToAccept</bpmn:incoming>
+      <bpmn:outgoing>Flow_AcceptToDisburse</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_Accepted" messageRef="Message_OfferAccepted" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Catch_Declined" name="Applicant declines">
+      <bpmn:incoming>Flow_GatewayToDecline</bpmn:incoming>
+      <bpmn:outgoing>Flow_DeclineToEnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageDef_Declined" messageRef="Message_OfferDeclined" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Catch_OfferExpired" name="Offer window over">
+      <bpmn:incoming>Flow_GatewayToExpired</bpmn:incoming>
+      <bpmn:outgoing>Flow_ExpiredToEnd</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration>=get or else(offerValidity, "P14D")</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Task_Disburse" name="Pay out loan">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="disburse-loan" retries="5" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=applicationId" target="reference" />
+          <zeebe:input source="=application.loanAmount" target="amount" />
+          <zeebe:output source="=payout.transactionId" target="payoutReference" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_AcceptToDisburse</bpmn:incoming>
+      <bpmn:outgoing>Flow_DisburseToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Boundary_PayoutRejected" name="Payout rejected" attachedToRef="Task_Disburse">
+      <bpmn:outgoing>Flow_PayoutRejectedToEnd</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorDef_PayoutRejected" errorRef="Error_PayoutRejected" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EndEvent_Disbursed" name="Loan paid out">
+      <bpmn:incoming>Flow_DisburseToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_PayoutRejected" name="Closed: payout rejected">
+      <bpmn:incoming>Flow_PayoutRejectedToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_OfferDeclined" name="Offer declined">
+      <bpmn:incoming>Flow_DeclineToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_OfferExpired" name="Offer expired">
+      <bpmn:incoming>Flow_ExpiredToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_StartToSplit" sourceRef="StartEvent_ApplicationReceived" targetRef="Gateway_ChecksSplit" />
+    <bpmn:sequenceFlow id="Flow_SplitToCredit" sourceRef="Gateway_ChecksSplit" targetRef="Task_CheckCreditScore" />
+    <bpmn:sequenceFlow id="Flow_SplitToIdentity" sourceRef="Gateway_ChecksSplit" targetRef="Task_VerifyIdentity" />
+    <bpmn:sequenceFlow id="Flow_CreditToJoin" sourceRef="Task_CheckCreditScore" targetRef="Gateway_ChecksJoin" />
+    <bpmn:sequenceFlow id="Flow_IdentityToJoin" sourceRef="Task_VerifyIdentity" targetRef="Gateway_ChecksJoin" />
+    <bpmn:sequenceFlow id="Flow_JoinToClassify" sourceRef="Gateway_ChecksJoin" targetRef="Task_ClassifyRisk" />
+    <bpmn:sequenceFlow id="Flow_ClassifyToRoute" sourceRef="Task_ClassifyRisk" targetRef="Gateway_Route" />
+    <bpmn:sequenceFlow id="Flow_RouteToReject" name="Checks failed" sourceRef="Gateway_Route" targetRef="EndEvent_RejectedByChecks">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= riskBand = "high" or identityVerified = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_RouteToAuto" name="Low risk, small loan" sourceRef="Gateway_Route" targetRef="Gateway_OfferMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= riskBand = "low" and identityVerified = true and not(application.employmentType = "self-employed") and is defined(application.loanAmount) and application.loanAmount &lt;= 10000</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_RouteToReview" name="Otherwise" sourceRef="Gateway_Route" targetRef="Task_UnderwriterReview" />
+    <bpmn:sequenceFlow id="Flow_ReviewToMerge" sourceRef="Task_UnderwriterReview" targetRef="Gateway_ReviewMerge" />
+    <bpmn:sequenceFlow id="Flow_ReminderToTask" sourceRef="Boundary_ReviewReminder" targetRef="Task_RemindUnderwriter" />
+    <bpmn:sequenceFlow id="Flow_RemindToEnd" sourceRef="Task_RemindUnderwriter" targetRef="EndEvent_ReminderSent" />
+    <bpmn:sequenceFlow id="Flow_DeadlineToSenior" sourceRef="Boundary_ReviewDeadline" targetRef="Task_SeniorReview" />
+    <bpmn:sequenceFlow id="Flow_SeniorToMerge" sourceRef="Task_SeniorReview" targetRef="Gateway_ReviewMerge" />
+    <bpmn:sequenceFlow id="Flow_MergeToApproved" sourceRef="Gateway_ReviewMerge" targetRef="Gateway_Approved" />
+    <bpmn:sequenceFlow id="Flow_ApprovedYes" name="Yes" sourceRef="Gateway_Approved" targetRef="Gateway_OfferMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= approved = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ApprovedNo" name="No" sourceRef="Gateway_Approved" targetRef="EndEvent_RejectedByUnderwriter">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= approved = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_MergeToOffer" sourceRef="Gateway_OfferMerge" targetRef="Task_SendOffer" />
+    <bpmn:sequenceFlow id="Flow_OfferToGateway" sourceRef="Task_SendOffer" targetRef="Gateway_Response" />
+    <bpmn:sequenceFlow id="Flow_GatewayToAccept" sourceRef="Gateway_Response" targetRef="Catch_Accepted" />
+    <bpmn:sequenceFlow id="Flow_GatewayToDecline" sourceRef="Gateway_Response" targetRef="Catch_Declined" />
+    <bpmn:sequenceFlow id="Flow_GatewayToExpired" sourceRef="Gateway_Response" targetRef="Catch_OfferExpired" />
+    <bpmn:sequenceFlow id="Flow_AcceptToDisburse" sourceRef="Catch_Accepted" targetRef="Task_Disburse" />
+    <bpmn:sequenceFlow id="Flow_DeclineToEnd" sourceRef="Catch_Declined" targetRef="EndEvent_OfferDeclined" />
+    <bpmn:sequenceFlow id="Flow_ExpiredToEnd" sourceRef="Catch_OfferExpired" targetRef="EndEvent_OfferExpired" />
+    <bpmn:sequenceFlow id="Flow_DisburseToEnd" sourceRef="Task_Disburse" targetRef="EndEvent_Disbursed" />
+    <bpmn:sequenceFlow id="Flow_PayoutRejectedToEnd" sourceRef="Boundary_PayoutRejected" targetRef="EndEvent_PayoutRejected" />
+  </bpmn:process>
+  <bpmn:message id="Message_OfferAccepted" name="loan-offer-accepted">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_OfferDeclined" name="loan-offer-declined">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:error id="Error_PayoutRejected" name="Payout rejected" errorCode="PAYOUT_REJECTED" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_LoanApprovalWeek1">
+    <bpmndi:BPMNPlane id="BPMNPlane_LoanApprovalWeek1" bpmnElement="loan-approval-week1">
+      <bpmndi:BPMNShape id="StartEvent_ApplicationReceived_di" bpmnElement="StartEvent_ApplicationReceived">
+        <dc:Bounds x="162" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="140" y="325" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ChecksSplit_di" bpmnElement="Gateway_ChecksSplit">
+        <dc:Bounds x="250" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="190" y="244" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckCreditScore_di" bpmnElement="Task_CheckCreditScore">
+        <dc:Bounds x="350" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_VerifyIdentity_di" bpmnElement="Task_VerifyIdentity">
+        <dc:Bounds x="350" y="320" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ChecksJoin_di" bpmnElement="Gateway_ChecksJoin">
+        <dc:Bounds x="500" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="534" y="346" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ClassifyRisk_di" bpmnElement="Task_ClassifyRisk">
+        <dc:Bounds x="600" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Route_di" bpmnElement="Gateway_Route" isMarkerVisible="true">
+        <dc:Bounds x="750" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="702" y="246" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_RejectedByChecks_di" bpmnElement="EndEvent_RejectedByChecks">
+        <dc:Bounds x="757" y="452" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="740" y="492" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UnderwriterReview_di" bpmnElement="Task_UnderwriterReview">
+        <dc:Bounds x="880" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Boundary_ReviewReminder_di" bpmnElement="Boundary_ReviewReminder">
+        <dc:Bounds x="887" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="826" y="362" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RemindUnderwriter_di" bpmnElement="Task_RemindUnderwriter">
+        <dc:Bounds x="855" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_ReminderSent_di" bpmnElement="EndEvent_ReminderSent">
+        <dc:Bounds x="1022" y="562" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1000" y="602" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Boundary_ReviewDeadline_di" bpmnElement="Boundary_ReviewDeadline">
+        <dc:Bounds x="937" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="964" y="362" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SeniorReview_di" bpmnElement="Task_SeniorReview">
+        <dc:Bounds x="1040" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ReviewMerge_di" bpmnElement="Gateway_ReviewMerge" isMarkerVisible="true">
+        <dc:Bounds x="1155" y="275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Approved_di" bpmnElement="Gateway_Approved" isMarkerVisible="true">
+        <dc:Bounds x="1245" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1240" y="252" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_RejectedByUnderwriter_di" bpmnElement="EndEvent_RejectedByUnderwriter">
+        <dc:Bounds x="1252" y="452" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1232" y="492" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_OfferMerge_di" bpmnElement="Gateway_OfferMerge" isMarkerVisible="true">
+        <dc:Bounds x="1335" y="275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendOffer_di" bpmnElement="Task_SendOffer">
+        <dc:Bounds x="1440" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Response_di" bpmnElement="Gateway_Response">
+        <dc:Bounds x="1585" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1526" y="222" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Accepted_di" bpmnElement="Catch_Accepted">
+        <dc:Bounds x="1692" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1668" y="202" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Declined_di" bpmnElement="Catch_Declined">
+        <dc:Bounds x="1692" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1666" y="322" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_OfferExpired_di" bpmnElement="Catch_OfferExpired">
+        <dc:Bounds x="1692" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1664" y="442" width="94" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Disburse_di" bpmnElement="Task_Disburse">
+        <dc:Bounds x="1790" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Boundary_PayoutRejected_di" bpmnElement="Boundary_PayoutRejected">
+        <dc:Bounds x="1822" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1862" y="230" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Disbursed_di" bpmnElement="EndEvent_Disbursed">
+        <dc:Bounds x="1952" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1936" y="202" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PayoutRejected_di" bpmnElement="EndEvent_PayoutRejected">
+        <dc:Bounds x="1912" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1894" y="292" width="72" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OfferDeclined_di" bpmnElement="EndEvent_OfferDeclined">
+        <dc:Bounds x="1792" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1775" y="322" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OfferExpired_di" bpmnElement="EndEvent_OfferExpired">
+        <dc:Bounds x="1792" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1778" y="442" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_StartToSplit_di" bpmnElement="Flow_StartToSplit">
+        <di:waypoint x="198" y="300" />
+        <di:waypoint x="250" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SplitToCredit_di" bpmnElement="Flow_SplitToCredit">
+        <di:waypoint x="275" y="275" />
+        <di:waypoint x="275" y="240" />
+        <di:waypoint x="350" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SplitToIdentity_di" bpmnElement="Flow_SplitToIdentity">
+        <di:waypoint x="275" y="325" />
+        <di:waypoint x="275" y="360" />
+        <di:waypoint x="350" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CreditToJoin_di" bpmnElement="Flow_CreditToJoin">
+        <di:waypoint x="450" y="240" />
+        <di:waypoint x="525" y="240" />
+        <di:waypoint x="525" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_IdentityToJoin_di" bpmnElement="Flow_IdentityToJoin">
+        <di:waypoint x="450" y="360" />
+        <di:waypoint x="525" y="360" />
+        <di:waypoint x="525" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_JoinToClassify_di" bpmnElement="Flow_JoinToClassify">
+        <di:waypoint x="550" y="300" />
+        <di:waypoint x="600" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ClassifyToRoute_di" bpmnElement="Flow_ClassifyToRoute">
+        <di:waypoint x="700" y="300" />
+        <di:waypoint x="750" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RouteToReject_di" bpmnElement="Flow_RouteToReject">
+        <di:waypoint x="775" y="325" />
+        <di:waypoint x="775" y="452" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="782" y="385" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RouteToAuto_di" bpmnElement="Flow_RouteToAuto">
+        <di:waypoint x="775" y="275" />
+        <di:waypoint x="775" y="110" />
+        <di:waypoint x="1360" y="110" />
+        <di:waypoint x="1360" y="275" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="790" y="90" width="110" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RouteToReview_di" bpmnElement="Flow_RouteToReview">
+        <di:waypoint x="800" y="300" />
+        <di:waypoint x="880" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="812" y="282" width="56" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReviewToMerge_di" bpmnElement="Flow_ReviewToMerge">
+        <di:waypoint x="980" y="300" />
+        <di:waypoint x="1155" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReminderToTask_di" bpmnElement="Flow_ReminderToTask">
+        <di:waypoint x="905" y="358" />
+        <di:waypoint x="905" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RemindToEnd_di" bpmnElement="Flow_RemindToEnd">
+        <di:waypoint x="955" y="580" />
+        <di:waypoint x="1022" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DeadlineToSenior_di" bpmnElement="Flow_DeadlineToSenior">
+        <di:waypoint x="955" y="358" />
+        <di:waypoint x="955" y="400" />
+        <di:waypoint x="1090" y="400" />
+        <di:waypoint x="1090" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SeniorToMerge_di" bpmnElement="Flow_SeniorToMerge">
+        <di:waypoint x="1140" y="460" />
+        <di:waypoint x="1180" y="460" />
+        <di:waypoint x="1180" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeToApproved_di" bpmnElement="Flow_MergeToApproved">
+        <di:waypoint x="1205" y="300" />
+        <di:waypoint x="1245" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ApprovedYes_di" bpmnElement="Flow_ApprovedYes">
+        <di:waypoint x="1295" y="300" />
+        <di:waypoint x="1335" y="300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1305" y="282" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ApprovedNo_di" bpmnElement="Flow_ApprovedNo">
+        <di:waypoint x="1270" y="325" />
+        <di:waypoint x="1270" y="452" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1277" y="380" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeToOffer_di" bpmnElement="Flow_MergeToOffer">
+        <di:waypoint x="1385" y="300" />
+        <di:waypoint x="1440" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OfferToGateway_di" bpmnElement="Flow_OfferToGateway">
+        <di:waypoint x="1540" y="300" />
+        <di:waypoint x="1585" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GatewayToAccept_di" bpmnElement="Flow_GatewayToAccept">
+        <di:waypoint x="1610" y="275" />
+        <di:waypoint x="1610" y="180" />
+        <di:waypoint x="1692" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GatewayToDecline_di" bpmnElement="Flow_GatewayToDecline">
+        <di:waypoint x="1635" y="300" />
+        <di:waypoint x="1692" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_GatewayToExpired_di" bpmnElement="Flow_GatewayToExpired">
+        <di:waypoint x="1610" y="325" />
+        <di:waypoint x="1610" y="420" />
+        <di:waypoint x="1692" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AcceptToDisburse_di" bpmnElement="Flow_AcceptToDisburse">
+        <di:waypoint x="1728" y="180" />
+        <di:waypoint x="1790" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DeclineToEnd_di" bpmnElement="Flow_DeclineToEnd">
+        <di:waypoint x="1728" y="300" />
+        <di:waypoint x="1792" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ExpiredToEnd_di" bpmnElement="Flow_ExpiredToEnd">
+        <di:waypoint x="1728" y="420" />
+        <di:waypoint x="1792" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DisburseToEnd_di" bpmnElement="Flow_DisburseToEnd">
+        <di:waypoint x="1890" y="180" />
+        <di:waypoint x="1952" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PayoutRejectedToEnd_di" bpmnElement="Flow_PayoutRejectedToEnd">
+        <di:waypoint x="1840" y="238" />
+        <di:waypoint x="1840" y="270" />
+        <di:waypoint x="1912" y="270" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
