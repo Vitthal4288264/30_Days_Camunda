@@ -8,12 +8,14 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams and the day 3 to 7 models
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams and the day 3 to 7 and 9 models
 ```
 
 ```bash
 cd java && mvn -q test           # Java track from day 8, needs JDK 21 and access to Maven Central
 ```
+
+To run the day 9 customer validation worker against a cluster, see [the day 9 notes](docs/day09_customer_validation_worker.md).
 
 To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](docs/day07_deploy_and_troubleshoot.md). `python tools/camunda_ops.py deploy --dry-run` works without one.
 
@@ -29,7 +31,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 6 | [Variables, FEEL, mappings: conditional routing](docs/day06_conditional_routing.md), [FEEL notes](docs/day06_feel_notes.md) | done |
 | 7 | [Deployment, Operate, incidents: week 1 loan approval](docs/day07_deploy_and_troubleshoot.md), [runbook](docs/day07_troubleshooting_runbook.md) | done |
 | 8 | [Java client and authentication](docs/day08_java_client.md) | done |
-| 9 | Java job workers: customer validation | |
+| 9 | [Java job workers: customer validation](docs/day09_customer_validation_worker.md) | done |
 | 10 | Spring Boot worker application | |
 | 11 | Payment API integration | |
 | 12 | Error handling, retries, BPMN errors | |
