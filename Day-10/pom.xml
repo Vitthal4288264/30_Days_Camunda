@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.vitthal4288264</groupId>
+  <artifactId>camunda-30-days-java</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>30 Days of Camunda 8.10: Java track</name>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Versions checked on 2026-12-05 (Mockito on 2026-12-06, Spring Boot on 2026-12-07), see docs/day08,
+         docs/day09 and docs/day10 for where. -->
+    <camunda.version>8.10.13</camunda.version>
+    <!-- The Spring Boot version the published pom of camunda-spring-boot-starter 8.10.13 depends on. -->
+    <spring-boot.version>4.1.3</spring-boot.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <junit.version>6.1.3</junit.version>
+    <mockito.version>5.24.0</mockito.version>
+    <!-- What exec:java runs. Override with -Dexec.mainClass=..., for example for the Spring Boot worker:
+         -Dexec.mainClass=io.github.vitthal4288264.camunda30.spring.SpringWorkerApplication -->
+    <exec.mainClass>io.github.vitthal4288264.camunda30.ConnectionCheck</exec.mainClass>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.camunda</groupId>
+      <artifactId>camunda-client-java</artifactId>
+      <version>${camunda.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <!-- Day 10: the starter brings the Camunda client with it. Its published pom lists no logging setup, so
+         spring-boot-starter is added for Logback and YAML support. slf4j-simple from days 8 and 9 is gone so that
+         Logback is the only SLF4J provider on the classpath (Spring Boot's default logging expects it). -->
+    <dependency>
+      <groupId>io.camunda</groupId>
+      <artifactId>camunda-spring-boot-starter</artifactId>
+      <version>${camunda.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter</artifactId>
+      <version>${spring-boot.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.8.0</version>
+        <configuration>
+          <mainClass>${exec.mainClass}</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

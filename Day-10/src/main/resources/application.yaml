@@ -1,0 +1,25 @@
+# Settings for the day 10 Spring Boot worker.
+#
+# Anything here can be replaced from the environment without rebuilding. Spring Boot's rule for environment
+# variables: upper case, drop the dashes, replace every dot with an underscore. For example
+# camunda.client.rest-address is CAMUNDA_CLIENT_RESTADDRESS. The CAMUNDA_* variables of the plain Java client
+# from day 8 (CAMUNDA_REST_ADDRESS, CAMUNDA_CLIENT_ID, ...) do not apply here. See .env.example.
+
+spring:
+  application:
+    name: customer-validation-worker
+
+camunda:
+  client:
+    # Self-managed mode sets http://localhost:8080 (REST) and http://localhost:26500 (gRPC). No authentication is
+    # set on purpose: a local Camunda 8 Run needs none, and setting camunda.client.auth.username and password
+    # (or the client id and secret) switches the starter to basic (or OIDC) authentication by itself.
+    mode: self-managed
+
+    worker:
+      # Settings per worker. The key is the job type or the worker name. Without an override the starter's
+      # defaults apply: timeout PT5M, max-jobs-active 32.
+      override:
+        validate-customer:
+          timeout: PT30S
+          max-jobs-active: 10
