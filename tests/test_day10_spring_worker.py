@@ -98,8 +98,8 @@ def test_application_yaml_selects_self_managed_mode_and_keeps_secrets_out():
 
 def test_worker_override_repeats_the_day9_timeout_and_job_limit():
     override = _yaml()["camunda"]["client"]["worker"]["override"]
-    assert list(override) == [_constant(DAY9_WORKER, "JOB_TYPE")]
-    settings = override["validate-customer"]
+    # Later days add overrides for their own job types, so only this worker's entry is checked here.
+    settings = override[_constant(DAY9_WORKER, "JOB_TYPE")]
     seconds = re.search(r"JOB_TIMEOUT = Duration\.ofSeconds\((\d+)\)", DAY9_WORKER.read_text(encoding="utf-8"))
     assert settings["timeout"] == f"PT{seconds.group(1)}S"
     assert int(settings["max-jobs-active"]) == _int_constant(DAY9_WORKER, "MAX_JOBS_ACTIVE")
@@ -141,12 +141,9 @@ def test_doc_covers_the_required_parts():
         assert needed in text, needed
 
 
-def test_snapshot_is_a_copy_of_the_cumulative_project_plus_readme_and_notes():
+def test_snapshot_keeps_the_day10_project_with_readme_and_notes():
+    # java/ has moved on since day 10. The newest day's tests compare its snapshot with java/.
     assert (SNAPSHOT / "README.md").read_text(encoding="utf-8").startswith("# Day 10")
     assert (SNAPSHOT / DOC.name).read_bytes() == DOC.read_bytes()
-    original = {p.relative_to(JAVA) for p in JAVA.rglob("*") if p.is_file()}
-    copied = {p.relative_to(SNAPSHOT) for p in SNAPSHOT.rglob("*") if p.is_file()}
-    assert copied - original == {Path("README.md"), Path(DOC.name), Path(BPMN.name)}
-    assert original <= copied
-    for relative in original:
-        assert (JAVA / relative).read_bytes() == (SNAPSHOT / relative).read_bytes(), relative
+    for needed in ("pom.xml", ".env.example", str(YAML.relative_to(JAVA)), str(JOBS.relative_to(JAVA))):
+        assert (SNAPSHOT / needed).is_file(), needed

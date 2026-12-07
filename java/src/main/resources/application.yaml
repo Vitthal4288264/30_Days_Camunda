@@ -1,4 +1,4 @@
-# Settings for the day 10 Spring Boot worker.
+# Settings for the Spring Boot worker application (day 10, payment worker added on day 11).
 #
 # Anything here can be replaced from the environment without rebuilding. Spring Boot's rule for environment
 # variables: upper case, drop the dashes, replace every dot with an underscore. For example
@@ -23,3 +23,17 @@ camunda:
         validate-customer:
           timeout: PT30S
           max-jobs-active: 10
+        # One execution thread by default, so jobs the worker already holds wait their turn. Keep
+        # max-jobs-active x payment.api.timeout below the job timeout (4 x 10 s < 60 s), or a slow API makes
+        # queued jobs time out and be handed out again before they were started.
+        process-payment:
+          timeout: PT60S
+          max-jobs-active: 4
+
+# The payment API this application calls. The default points at the local stub, tools/payment_stub.py.
+# Environment variables win: PAYMENT_API_BASEURL, PAYMENT_API_TIMEOUT, and PAYMENT_API_TOKEN for a bearer token,
+# which is deliberately not listed here.
+payment:
+  api:
+    base-url: http://localhost:8089
+    timeout: PT10S

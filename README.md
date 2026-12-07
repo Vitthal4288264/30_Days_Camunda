@@ -8,12 +8,14 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the day 3 to 7 and 9 models and the day 10 settings
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11, and the day 10 and 11 settings
 ```
 
 ```bash
 cd java && mvn -q test           # Java track from day 8, needs JDK 21 and access to Maven Central
 ```
+
+To try the day 11 payment worker with the local payment stub, see [the day 11 notes](docs/day11_payment_api.md). `python tools/payment_stub.py` starts the stub.
 
 To run the day 10 Spring Boot worker against a cluster, see [the day 10 notes](docs/day10_spring_boot_worker.md). The plain Java worker from day 9 still works.
 
@@ -35,7 +37,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 8 | [Java client and authentication](docs/day08_java_client.md) | done |
 | 9 | [Java job workers: customer validation](docs/day09_customer_validation_worker.md) | done |
 | 10 | [Spring Boot worker application](docs/day10_spring_boot_worker.md) | done |
-| 11 | Payment API integration | |
+| 11 | [Payment API integration](docs/day11_payment_api.md) | done |
 | 12 | Error handling, retries, BPMN errors | |
 | 13 | Concurrency, backpressure, idempotency | |
 | 14 | Java testing and deployment | |
