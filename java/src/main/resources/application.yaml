@@ -1,4 +1,4 @@
-# Settings for the Spring Boot worker application (day 10, payment worker added on day 11).
+# Settings for the Spring Boot worker application (day 10, payment worker added on day 11, failures on day 12).
 #
 # Anything here can be replaced from the environment without rebuilding. Spring Boot's rule for environment
 # variables: upper case, drop the dashes, replace every dot with an underscore. For example
@@ -29,6 +29,9 @@ camunda:
         process-payment:
           timeout: PT60S
           max-jobs-active: 4
+          # Used when the method fails with an exception it did not plan for (anything but the starter's BpmnError
+          # and JobError). Without it the next attempt can start at once. Planned failures carry their own back-off.
+          retry-backoff: PT10S
 
 # The payment API this application calls. The default points at the local stub, tools/payment_stub.py.
 # Environment variables win: PAYMENT_API_BASEURL, PAYMENT_API_TIMEOUT, and PAYMENT_API_TOKEN for a bearer token,

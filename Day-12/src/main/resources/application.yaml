@@ -1,0 +1,42 @@
+# Settings for the Spring Boot worker application (day 10, payment worker added on day 11, failures on day 12).
+#
+# Anything here can be replaced from the environment without rebuilding. Spring Boot's rule for environment
+# variables: upper case, drop the dashes, replace every dot with an underscore. For example
+# camunda.client.rest-address is CAMUNDA_CLIENT_RESTADDRESS. The CAMUNDA_* variables of the plain Java client
+# from day 8 (CAMUNDA_REST_ADDRESS, CAMUNDA_CLIENT_ID, ...) do not apply here. See .env.example.
+
+spring:
+  application:
+    name: customer-validation-worker
+
+camunda:
+  client:
+    # Self-managed mode sets http://localhost:8080 (REST) and http://localhost:26500 (gRPC). No authentication is
+    # set on purpose: a local Camunda 8 Run needs none, and setting camunda.client.auth.username and password
+    # (or the client id and secret) switches the starter to basic (or OIDC) authentication by itself.
+    mode: self-managed
+
+    worker:
+      # Settings per worker. The key is the job type or the worker name. Without an override the starter's
+      # defaults apply: timeout PT5M, max-jobs-active 32.
+      override:
+        validate-customer:
+          timeout: PT30S
+          max-jobs-active: 10
+        # One execution thread by default, so jobs the worker already holds wait their turn. Keep
+        # max-jobs-active x payment.api.timeout below the job timeout (4 x 10 s < 60 s), or a slow API makes
+        # queued jobs time out and be handed out again before they were started.
+        process-payment:
+          timeout: PT60S
+          max-jobs-active: 4
+          # Used when the method fails with an exception it did not plan for (anything but the starter's BpmnError
+          # and JobError). Without it the next attempt can start at once. Planned failures carry their own back-off.
+          retry-backoff: PT10S
+
+# The payment API this application calls. The default points at the local stub, tools/payment_stub.py.
+# Environment variables win: PAYMENT_API_BASEURL, PAYMENT_API_TIMEOUT, and PAYMENT_API_TOKEN for a bearer token,
+# which is deliberately not listed here.
+payment:
+  api:
+    base-url: http://localhost:8089
+    timeout: PT10S

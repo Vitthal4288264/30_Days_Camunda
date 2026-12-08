@@ -1,6 +1,6 @@
-"""A made-up payment API for trying the day 11 worker on one machine. Standard library only.
+"""A made-up payment API for trying the payment worker (days 11 and 12) on one machine. Standard library only.
 
-Usage: python tools/payment_stub.py [--port 8089]
+Usage: python tools/payment_stub.py [--port 8089] [--fail-first N] [--delay-first SECONDS]
 
 It listens on 127.0.0.1 and serves one call, POST /payments:
 
@@ -9,6 +9,12 @@ It listens on 127.0.0.1 and serves one call, POST /payments:
 * answers 201 for a new key, and 200 with the first answer when the same key arrives with the same body;
 * answers 409 when a key is reused with a different body;
 * when PAYMENT_API_TOKEN is set in its environment, answers 401 without "Authorization: Bearer <token>".
+
+Two switches simulate trouble, both counted per idempotency key (day 12):
+
+* --fail-first N answers 503 to the first N valid requests and charges nothing for them;
+* --delay-first SECONDS records the charge and then holds back that first answer, so a caller with a shorter timeout
+  gives up although the money has "moved". The next request with the key gets the recorded answer.
 
 Everything is kept in memory and forgotten on restart. It is not a model of any real payment provider.
 """
@@ -20,6 +26,7 @@ import hmac
 import json
 import os
 import threading
+import time
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,14 +38,20 @@ MAX_BODY_BYTES = 10_000
 class PaymentStub(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int, token: str | None = None):
+    def __init__(self, port: int, token: str | None = None, fail_first: int = 0, delay_first: float = 0.0):
         super().__init__(("127.0.0.1", port), _Handler)
         self.token = token or None
+        self.fail_first = fail_first
+        self.delay_first = delay_first
+        self.refused: dict[str, int] = {}  # idempotency key -> simulated failures so far
         self.payments: dict[str, tuple[dict, dict]] = {}  # idempotency key -> (request, answer)
         self.lock = threading.Lock()
 
     def charge(self, key: str, request: dict) -> tuple[int, dict]:
         with self.lock:
+            if self.refused.get(key, 0) < self.fail_first:
+                self.refused[key] = self.refused.get(key, 0) + 1
+                return 503, {"error": "simulated outage"}
             if key in self.payments:
                 first, answer = self.payments[key]
                 if first != request:
@@ -73,15 +86,21 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "body is not JSON"})
         if not _is_payment(request):
             return self._send(400, {"error": "expected " + ", ".join(FIELDS) + " with a positive amount"})
-        return self._send(*self.server.charge(key, request))
+        status, answer = self.server.charge(key, request)
+        if status == 201 and self.server.delay_first:
+            time.sleep(self.server.delay_first)  # outside the lock: other requests are served meanwhile
+        return self._send(status, answer)
 
     def _send(self, status: int, body: dict) -> None:
         payload = json.dumps(body).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True  # the caller gave up, for example during --delay-first
 
 
 def _is_payment(request: object) -> bool:
@@ -96,8 +115,14 @@ def _is_payment(request: object) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Local stand-in for a payment API.")
     parser.add_argument("--port", type=int, default=8089)
+    parser.add_argument("--fail-first", type=int, default=0, metavar="N", help="503 for the first N requests per key")
+    parser.add_argument("--delay-first", type=float, default=0.0, metavar="SECONDS",
+                        help="hold back the answer to the first charge of a key")
     args = parser.parse_args()
-    with PaymentStub(args.port, os.environ.get("PAYMENT_API_TOKEN")) as server:
+    if args.fail_first < 0 or not 0 <= args.delay_first <= 3600:
+        parser.error("--fail-first must not be negative, --delay-first must be between 0 and 3600 seconds")
+    token = os.environ.get("PAYMENT_API_TOKEN")
+    with PaymentStub(args.port, token, args.fail_first, args.delay_first) as server:
         print(f"payment stub on http://127.0.0.1:{server.server_port}, token {'required' if server.token else 'not required'}")
         try:
             server.serve_forever()

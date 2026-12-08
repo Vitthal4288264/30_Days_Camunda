@@ -24,7 +24,7 @@ public class PaymentApiException extends RuntimeException {
         this.statusCode = statusCode;
     }
 
-    /** The HTTP status, when a response arrived. Day 12 can use it to decide whether a retry makes sense. */
+    /** The HTTP status, when a response arrived. {@link PaymentFailurePolicy} decides what to do from it. */
     public OptionalInt statusCode() {
         return statusCode == null ? OptionalInt.empty() : OptionalInt.of(statusCode);
     }
