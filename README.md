@@ -8,12 +8,14 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 and 12, the day 10 to 12 settings and the payment stub
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 13, the day 10 to 13 settings and the payment stub
 ```
 
 ```bash
 cd java && mvn -q test           # Java track from day 8, needs JDK 21 and access to Maven Central
 ```
+
+To try the concurrent inventory worker of day 13 (thirty orders at once, duplicates, the startup capacity check), see [the day 13 notes](docs/day13_order_concurrency.md).
 
 To try the payment failure scenarios of day 12, see [the day 12 notes](docs/day12_payment_failures.md).
 
@@ -41,7 +43,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 10 | [Spring Boot worker application](docs/day10_spring_boot_worker.md) | done |
 | 11 | [Payment API integration](docs/day11_payment_api.md) | done |
 | 12 | [Error handling, retries, BPMN errors](docs/day12_payment_failures.md) | done |
-| 13 | Concurrency, backpressure, idempotency | |
+| 13 | [Concurrency, backpressure, idempotency: concurrent order worker](docs/day13_order_concurrency.md) | done |
 | 14 | Java testing and deployment | |
 | 15 | Python client and authentication | |
 | 16 | Python job workers: customer validation | |

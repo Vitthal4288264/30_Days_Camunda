@@ -1,4 +1,5 @@
-# Settings for the Spring Boot worker application (day 10, payment worker added on day 11, failures on day 12).
+# Settings for the Spring Boot worker application (day 10, payment worker added on day 11, failures on day 12,
+# execution threads and the inventory worker on day 13).
 #
 # Anything here can be replaced from the environment without rebuilding. Spring Boot's rule for environment
 # variables: upper case, drop the dashes, replace every dot with an underscore. For example
@@ -16,6 +17,13 @@ camunda:
     # (or the client id and secret) switches the starter to basic (or OIDC) authentication by itself.
     mode: self-managed
 
+    # Day 13: the threads that run job handlers (the starter's default is 1). This is a setting of the client, not of
+    # one worker, so, as I read the docs, all workers of this application share these threads. With handlers that
+    # block, the jobs finished per second are at most threads / handler duration. The docs prefer virtual threads or
+    # asynchronous code to a pool of platform threads; docs/day13_order_concurrency.md says why this stays with
+    # plain threads. Environment variable: CAMUNDA_CLIENT_EXECUTIONTHREADS.
+    execution-threads: 4
+
     worker:
       # Settings per worker. The key is the job type or the worker name. Without an override the starter's
       # defaults apply: timeout PT5M, max-jobs-active 32.
@@ -23,15 +31,27 @@ camunda:
         validate-customer:
           timeout: PT30S
           max-jobs-active: 10
-        # One execution thread by default, so jobs the worker already holds wait their turn. Keep
-        # max-jobs-active x payment.api.timeout below the job timeout (4 x 10 s < 60 s), or a slow API makes
-        # queued jobs time out and be handed out again before they were started.
+        # The rule from the docs: max-jobs-active stays below execution threads x job timeout / handler duration,
+        # here 4 x 60 s / 10 s = 24 (the handler takes at most payment.api.timeout). Above that, jobs waiting for a
+        # free thread run into their timeout and are handed out again before they started. WorkerCapacity checks
+        # this at startup and logs a warning. The four threads are shared with the other workers, so a slow payment
+        # API can make a customer validation wait.
         process-payment:
           timeout: PT60S
           max-jobs-active: 4
           # Used when the method fails with an exception it did not plan for (anything but the starter's BpmnError
           # and JobError). Without it the next attempt can start at once. Planned failures carry their own back-off.
           retry-backoff: PT10S
+        # Day 13. The handler only works on memory, so it is quick. Jobs held at once make up the queue behind the
+        # four threads; 16 of them take a moment, far below what the 30 s timeout allows.
+        reserve-inventory:
+          timeout: PT30S
+          max-jobs-active: 16
+
+# The stock the inventory worker starts with: SKU=quantity, separated by commas. It lives in this process only.
+# Environment variable: INVENTORY_SEED.
+inventory:
+  seed: BOLT-10=100,NUT-20=100,WASHER-30=50
 
 # The payment API this application calls. The default points at the local stub, tools/payment_stub.py.
 # Environment variables win: PAYMENT_API_BASEURL, PAYMENT_API_TIMEOUT, and PAYMENT_API_TOKEN for a bearer token,
