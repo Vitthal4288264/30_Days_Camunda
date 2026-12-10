@@ -7,19 +7,21 @@
 
 The inventory and the payment API are still **made up** (`InMemoryInventory`, `tools/payment_stub.py`). They stand in for the PostgreSQL database and the real payment provider of the final project.
 
-**Docs read:** on 2026-12-11 (Asia/Kolkata), the pages under Sources, all from the 8.10 documentation. The code targets **8.10.13** (`camunda-client-java`, `camunda-spring-boot-starter`, `camunda-process-test-spring`) and Spring Boot 4.1.3, the versions already in the pom. Docker Hub was checked for the image tags the files use (see "Not covered or not verified").
+**Docs read:** on 2026-12-11 (Asia/Kolkata), the pages under Sources, all from the 8.10 documentation. The code targets **8.10.13** (`camunda-client-java`, `camunda-spring-boot-starter`, `camunda-process-test-spring`) and Spring Boot 4.1.3, the versions already in the pom. Docker Hub was checked for the image tags the files use, and CI pulled them (see "Verification, plainly").
 
 **Verification, plainly:**
 
-- **`mvn test`, `mvn package` and `docker build` did not run where this was written.** Maven Central is refused by this session's network policy (the proxy answers `403`) and the machine has no Docker daemon. So the Dockerfile, the `spring-boot-maven-plugin` entry and the new pom profile were **never executed**.
-- What did run locally:
-  - 170 Java tests with JDK 21, compiled with `javac` and run with Ubuntu's JUnit 5 console launcher and Mockito 2.23 (the pom asks for JUnit 6.1.3 and Mockito 5.24.0). The classes of the starter (`@JobWorker`, `CamundaError`, `JobError`, `BpmnError`) and `@Component` were **hand-written stand-ins**, so nothing was compiled against the real libraries. The Spring wiring tests, the tests of the real Java client and the `config` package tests need those libraries and did not run. Of the 170, 25 are new today (`ModelWalkerTest` 12, `OrderFulfillmentFlowTest` 9, `ModelContractTest` 4).
+- **Where this was written** Maven Central is refused by the session's network policy (the proxy answers `403`) and there is no Docker daemon. So `mvn test`, `mvn package` and `docker build` did not run there. What did run there:
+  - 170 Java tests with JDK 21, compiled with `javac` and run with Ubuntu's JUnit 5 console launcher and Mockito 2.23, against **hand-written stand-ins** for the starter's classes. Of the 170, 25 are new today (`ModelWalkerTest` 12, `OrderFulfillmentFlowTest` 9, `ModelContractTest` 4).
   - Mutation checks on the packaged model: a typo in one job type made 9 tests fail, a wrong gateway value (`"reserved"` for `"RESERVED"`) made 6 fail, a typo in the error code made 2 fail, and with the model restored all 25 passed.
   - `python3 tools/validate_bpmn.py` and `pytest -q` (the numbers are in the commit message of this day).
-- **Never compiled or run anywhere:** the two Camunda Process Test classes in `java/src/integration-test/java`. They use the API as the 8.10 docs describe it, nothing more is known.
-- **Nothing was run against a Camunda cluster**, and the Docker Compose file was not started.
-- The real check is the GitHub Actions run for this commit: jobs `java` (the unit tests with the real libraries), `docker` (builds the image, starts it, checks user and shutdown) and `process-tests` (the Camunda Process Test classes). Their result was not known when this was written; see the README of the repository or the run list.
-- **The first GitHub Actions run of this day failed**, which is what the stand-ins could not tell me: `java`, `docker` and `process-tests` all stopped at one compile error in `ModelWalker`. My stand-in for `BpmnError.getVariables()` returned a `Map`; the real method returns `Object`. The next commit fixes it (the walker now checks for a map) and also changes the Docker build to `-Dmaven.test.skip=true`, see below. What happened in the runs after that is not written here, because this file was committed before their results were known: look at the Actions list for this repository.
+- **The first GitHub Actions run of this day (commit `8433299`) failed** in `java`, `docker` and `process-tests`, all at one compile error in `ModelWalker`: my stand-in for `BpmnError.getVariables()` returned a `Map`, the real method returns `Object`. Only the real libraries could show that. The next commit fixed it, and changed the Docker build to `-Dmaven.test.skip=true` (see "What I learned").
+- **The run for the fix (commit `f079c0c`) passed all four jobs**, which is what I rely on for the rest of this file:
+  - `java`: `mvn -B -ntp test` ran **210 tests, 0 failures**, with the real libraries. That includes the 25 new model tests and the Spring wiring tests that could not run locally.
+  - `docker`: the image built (this ran `mvn package`, so the `spring-boot-maven-plugin` repackage worked), the container logged `Started SpringWorkerApplication in 2.212 seconds`, kept running, ran as user 10001 with `java` as process 1, and `docker stop` ended it with exit code 143 (SIGTERM reached the JVM).
+  - `process-tests`: `mvn -Pintegration test -Dtest='*ProcessTest'` ran **11 tests, 0 failures** (5 in `OrderFulfillmentModelProcessTest`, 6 in `OrderFulfillmentWorkersProcessTest`) against `camunda/camunda:8.10.13`, which Camunda Process Test pulled (442 MB) and started in a container on the runner, in 13 to 18 seconds per class.
+  - `bpmn-and-python`: the validator and `pytest -q`.
+- **Not run anywhere:** `docker-compose.worker.yaml` (never started), the image against a Camunda cluster of my own, and the worker with its `@Deployment` enabled and no cluster. The engine in the `process-tests` job is a real 8.10.13 engine, but it is the test library's throwaway one, not a cluster I deployed.
 - No preview picture of the model was rendered. Open the file in Camunda Modeler to see it.
 
 ## What I built
@@ -113,6 +115,7 @@ Documented, not executed. The compose file expects the Camunda service to be cal
 ## What I learned
 
 - A hand-written stand-in for a library class passes my own tests and says nothing about the real class. The one compile error of this day was exactly that, and only CI with the real libraries could show it.
+- The starter logs a warning for every worker method when the code is compiled without `-parameters`, because it cannot read parameter names. All variables here are named in `@Variable(name = ...)`, so nothing was wrong, but the pom now sets `maven.compiler.parameters` to silence it and to make a missing name visible later.
 - `-DskipTests` skips running the tests but still **compiles** them; `-Dmaven.test.skip=true` skips both. The image build uses the second, so a test class can never break the image.
 - A test of a workflow has three subjects: the model, the code, and the agreement between them. The agreement is the one that breaks without anyone noticing, and a contract test that compares two files is cheap.
 - Mocking a worker with Camunda Process Test and running the real worker answer different questions. The first isolates the model (what does the process do if stock is short?). The second isolates the code (does my worker give the answer the model expects?).
@@ -135,14 +138,13 @@ Documented, not executed. The compose file expects the Camunda service to be cal
 
 ## Not covered or not verified
 
-- **Never ran:** `mvn test` with the real libraries (the `java` job in CI is the check), `mvn package`, `docker build`, the container, the compose file, and both Camunda Process Test classes. Nothing ran against a cluster.
-- **Mockito 2.23 locally, 5.24.0 in the pom.** A local copy of the tests used `verifyZeroInteractions` where the repository uses `verifyNoInteractions`, which Mockito 2.23 does not have.
-- **Versions not confirmed to exist:** `spring-boot-maven-plugin` 4.1.3 and `build-helper-maven-plugin` 3.6.0. The first follows the Spring Boot version the starter's pom depends on; the second is a guess from memory. If Maven cannot resolve either, the CI log will say which.
-- **Docker Hub:** `camunda/camunda:8.10.13` and `maven:3.9-eclipse-temurin-21` exist (checked on 2026-12-11 with a tag listing). `eclipse-temurin:21-jre` is a common tag that I did not see individually in my check.
-- **Startup without a cluster, and with a cluster that is not up yet,** is unknown. The `docker` CI job is the first observation of it; if that job fails, that is the information.
-- **The compose service name** `orchestration`, and whether a read-only root file system with a tmpfs on `/tmp` is enough for the JVM and its native libraries.
+- **Never started:** `docker-compose.worker.yaml`. Its service name `orchestration` is taken from an example in the 8.10 docs, and whether a read-only root file system with a tmpfs on `/tmp` is enough for the JVM and its native libraries is untested (the CI container ran without `read_only`).
+- **Startup without a cluster** is now observed, but only with the deployment switched off (`CAMUNDA_CLIENT_DEPLOYMENT_ENABLED=false`): the application starts and keeps running, and each job worker logs a warning about a refused connection to `http://localhost:8080` over and over (inside a container `localhost` is the container). What it does with the deployment **enabled** and no cluster, and what it does when the cluster comes up later, is still unknown.
+- **Mockito 2.23 locally, 5.24.0 in the pom.** A local copy of the tests used `verifyZeroInteractions` where the repository uses `verifyNoInteractions`, which Mockito 2.23 does not have. CI ran the real versions.
+- **Plugin versions:** `spring-boot-maven-plugin` 4.1.3 and `build-helper-maven-plugin` 3.6.0 both resolved in CI. I had not confirmed them beforehand.
+- **Docker Hub:** `camunda/camunda:8.10.13`, `maven:3.9-eclipse-temurin-21` and `eclipse-temurin:21-jre` were all pulled in CI.
 - **Alpha builds:** some 8.10 pages show alpha builds. The code targets the released 8.10.13 artifacts.
-- **The model walker is not an engine.** It supports a tiny part of BPMN and FEEL.
+- **The model walker is not an engine.** It supports a tiny part of BPMN and FEEL. Retries, back-off and incidents as the engine handles them are not tested anywhere in this project yet; the process tests do not cover them either.
 - **No layered jar, no health check, no Helm chart.** The worker opens no port, so there is nothing for a health check to call; liveness would need an actuator or a heartbeat of some kind, which is a later decision.
 - **The stock stays reserved when a payment is declined.** Known, deliberate for now, fixed on day 26.
 

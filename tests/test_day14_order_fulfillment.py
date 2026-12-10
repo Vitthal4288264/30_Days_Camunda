@@ -218,6 +218,7 @@ def test_pom_keeps_the_process_test_dependency_and_source_folder_in_the_integrat
     sources = [s.text for s in profile.findall(".//m:sources/m:source", MVN)]
     assert sources == ["src/integration-test/java"]
     assert pom.find("m:properties/m:camunda.version", MVN).text == "8.10.13"
+    assert pom.find("m:properties/m:maven.compiler.parameters", MVN).text == "true"
 
 
 # ---- the container --------------------------------------------------------------------------------------------
@@ -345,14 +346,15 @@ def test_doc_covers_the_required_parts():
     for needed in ("## What I built", "## The test ladder", "## Design decisions", "## How to run it", "## What I learned",
                    "## Questions answered", "## Not covered or not verified", "## Sources", "Verification, plainly",
                    "8.10.13", "order-fulfillment", "Camunda Process Test", "-Pintegration", "docker compose",
-                   "never compiled or run anywhere", "Nothing was run against a Camunda cluster"):
+                   "Not run anywhere", "210 tests", "11 tests"):
         assert needed.lower() in text.lower(), needed
 
 
 def test_the_doc_does_not_claim_a_run_that_did_not_happen():
     text = DOC.read_text(encoding="utf-8")
-    assert "did not run where this was written" in text
+    assert "did not run there" in text, "the local limits must stay in the doc"
     assert "Documented, not executed" in text
+    assert "docker-compose.worker.yaml` (never started)" in text
 
 
 def test_the_example_order_of_the_doc_is_valid_for_the_workers():

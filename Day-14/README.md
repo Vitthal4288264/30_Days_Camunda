@@ -45,6 +45,8 @@ The day notes show how to start an order; their commands are meant to be run fro
 
 ## Checks that ran, and the ones that did not
 
-Ran locally (the exact numbers are in the commit message and in the report of the run): `python3 tools/validate_bpmn.py`, `pytest -q`, and 170 Java tests with JDK 21 against hand-written stand-ins for the Camunda classes and an older JUnit and Mockito.
+Where this was written: `python3 tools/validate_bpmn.py`, `pytest -q`, and 170 Java tests with JDK 21 against hand-written stand-ins for the Camunda classes (Maven Central is blocked there and there is no Docker daemon).
 
-Did **not** run: `mvn test` against the real libraries, `mvn package`, `docker build`, the container, the compose file, the Camunda Process Test classes (never compiled), and anything against a Camunda cluster. Maven Central is blocked and there is no Docker daemon on the machine where this was written. The real check is the `java`, `docker` and `process-tests` jobs of the GitHub Actions run for this commit. See the day notes for the details and the list of unverified points.
+In GitHub Actions, for the fix commit of this day (`f079c0c`), all four jobs passed: `java` ran 210 tests with the real libraries, `docker` built the image and started the container (non-root, `java` as process 1, exit code 143 on `docker stop`), and `process-tests` ran 11 Camunda Process Test tests against a `camunda/camunda:8.10.13` engine that the test library started. The first run of the day (`8433299`) had failed on one compile error in `ModelWalker`; the notes say what it was.
+
+Did **not** run anywhere: `docker-compose.worker.yaml`, the image against a Camunda cluster of my own, and the worker with its deployment enabled and no cluster. See the day notes for the details and the list of unverified points.

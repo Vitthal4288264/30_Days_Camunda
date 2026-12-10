@@ -11,6 +11,8 @@
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
+    <!-- Day 14: keeps parameter names in the class files. The starter logs a warning for every worker method without them. -->
+    <maven.compiler.parameters>true</maven.compiler.parameters>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Versions checked on 2026-12-05 (Mockito on 2026-12-06, Spring Boot on 2026-12-07, Jackson on
          2026-12-08), see docs/day08 to docs/day11 for where. -->
