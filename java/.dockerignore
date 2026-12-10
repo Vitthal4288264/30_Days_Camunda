@@ -1,0 +1,13 @@
+# Keep the build context small and keep secrets out of the image.
+target/
+.git/
+.github/
+**/__pycache__/
+*.class
+.idea/
+*.iml
+
+# Credentials. The template stays, it holds no values.
+.env
+.env.*
+!.env.example

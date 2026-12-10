@@ -1,0 +1,48 @@
+# Day 14: the order worker and the made-up payment API as containers, to be started NEXT TO a Camunda 8.10 cluster.
+#
+# This file does not start Camunda itself. Download the lightweight docker-compose.yaml of the Camunda 8.10
+# distribution (see day14_testing_and_deployment.md (docs/ at the repository root) for the page) into this folder and merge the two files:
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.worker.yaml up -d --build
+#
+# Documented, not executed: the machine that wrote this had no Docker daemon, and nothing here ran against a
+# cluster. Two things come from the 8.10 docs and were NOT checked by running them:
+#   * the Camunda service in that file is called "orchestration" (REST on 8080, gRPC on 26500);
+#   * its lightweight setup needs no authentication. If you use the full setup, add the credentials as
+#     environment variables of order-worker (names in java/.env.example), never in this file.
+
+services:
+  payment-stub:
+    image: python:3.12-slim
+    # The stub is one file of the Python standard library. It is mounted read-only, not copied into an image.
+    volumes:
+      - ./payment_stub.py:/app/payment_stub.py:ro
+    command: ["python", "/app/payment_stub.py", "--host", "0.0.0.0", "--port", "8089"]
+    user: "10001:10001"
+    read_only: true
+    # No "ports": only the other containers of this file need the stub, so it is not published on the host.
+    restart: on-failure
+
+  order-worker:
+    build: .
+    depends_on:
+      - orchestration
+      - payment-stub
+    environment:
+      # Spring Boot's names for camunda.client.rest-address and camunda.client.grpc-address, with the scheme.
+      CAMUNDA_CLIENT_RESTADDRESS: http://orchestration:8080
+      CAMUNDA_CLIENT_GRPCADDRESS: http://orchestration:26500
+      PAYMENT_API_BASEURL: http://payment-stub:8089
+      # The stock the inventory worker starts with. It lives in the memory of this container.
+      INVENTORY_SEED: BOLT-10=100,NUT-20=100,WASHER-30=50
+    user: "10001:10001"
+    # A read-only root file system, with a writable /tmp because Java and its native libraries (for example the
+    # network library) may want to write there. Hardening I did not test: if the container will not start, remove
+    # these two settings first.
+    read_only: true
+    tmpfs:
+      - /tmp
+    # "depends_on" only waits for the containers to start, not for the cluster to accept requests. The worker
+    # exits if it cannot start, and this brings it back until the cluster is up. What the starter does while the
+    # cluster is unreachable was not verified.
+    restart: on-failure

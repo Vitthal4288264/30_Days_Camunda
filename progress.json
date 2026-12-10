@@ -14,6 +14,7 @@
     {"day": 10, "feature": "Spring Boot worker: customer validation as a @JobWorker bean with constructor injection, application.yaml worker settings, starter dependencies and tests", "date": "2026-12-07"},
     {"day": 11, "feature": "Payment API integration: HTTP and JSON payment client, process-payment worker with idempotency key, local payment stub, order payment model and tests", "date": "2026-12-08"},
     {"day": 12, "feature": "Payment failure handling: BPMN error for refused charges, retries with back-off, immediate incidents, error boundary model, stub fault switches and tests", "date": "2026-12-09"},
-    {"day": 13, "feature": "Concurrent order worker: thread-safe idempotent inventory, reserve-inventory @JobWorker, execution threads and max-jobs-active sizing rule with a startup check, order processing model and tests", "date": "2026-12-10"}
+    {"day": 13, "feature": "Concurrent order worker: thread-safe idempotent inventory, reserve-inventory @JobWorker, execution threads and max-jobs-active sizing rule with a startup check, order processing model and tests", "date": "2026-12-10"},
+    {"day": 14, "feature": "Testing and deployment: combined order fulfillment model, offline model walker with contract tests, Camunda Process Test classes behind an opt-in profile, repackaged jar, Dockerfile, worker compose file and CI jobs", "date": "2026-12-11"}
   ]
 }

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest
+      - run: pip install pytest pyyaml
       - run: python tools/validate_bpmn.py
       - run: pytest -q
 
@@ -26,4 +26,63 @@ jobs:
           java-version: "21"
           cache: maven
       - run: mvn -B -ntp test
+        working-directory: java
+
+  # Day 14: does the Dockerfile build, and does the image start the worker as a non-root user? There is no Camunda
+  # cluster here, so the deployment at startup is switched off. What the application does without a cluster is not
+  # known from the docs: this job is the first place it is observed.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --tag order-worker:ci java
+      - name: Start the container
+        run: docker run --detach --name worker --env CAMUNDA_CLIENT_DEPLOYMENT_ENABLED=false order-worker:ci
+      - name: Wait for the application to report that it started
+        run: |
+          for i in $(seq 1 60); do
+            if docker logs worker 2>&1 | grep -q "Started SpringWorkerApplication"; then
+              echo "started after about $((i * 2)) seconds"
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' worker)" != "true" ]; then
+              echo "the container stopped before it reported a start"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "no start message within 120 seconds"
+          exit 1
+      - name: Check that it keeps running, as a non-root user, with java as process 1
+        run: |
+          sleep 10
+          test "$(docker inspect --format '{{.State.Running}}' worker)" = "true"
+          test "$(docker exec worker id -u)" = "10001"
+          test "$(docker exec worker cat /proc/1/comm)" = "java"
+      - name: Stop it and check that SIGTERM reached the JVM
+        run: |
+          docker stop --time 20 worker
+          code="$(docker inspect --format '{{.State.ExitCode}}' worker)"
+          echo "exit code $code"
+          # 137 would mean the JVM had to be killed because it ignored SIGTERM.
+          test "$code" != "137"
+      - name: Show the log
+        if: always()
+        run: docker logs worker || true
+
+  # Day 14: the Camunda Process Test classes in java/src/integration-test, against an engine that the test library
+  # starts in a Docker container. Not part of "mvn test" on purpose, see the "integration" profile in java/pom.xml.
+  process-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B -ntp -Pintegration test -Dtest='*ProcessTest' -Dsurefire.failIfNoSpecifiedTests=false
         working-directory: java

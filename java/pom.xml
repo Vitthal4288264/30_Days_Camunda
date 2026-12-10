@@ -83,6 +83,8 @@
   </dependencies>
 
   <build>
+    <!-- Day 14: the packaged application is target/order-worker.jar, whatever the version in this pom says. -->
+    <finalName>order-worker</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -102,6 +104,77 @@
           <mainClass>${exec.mainClass}</mainClass>
         </configuration>
       </plugin>
+      <!-- Day 14: turns the jar from "mvn package" into one that runs with "java -jar", all dependencies inside. The
+           project has no spring-boot-starter-parent, which would configure this, so the execution is declared here
+           as the plugin docs show. Three classes have a main method, so the one to start is named. "mvn test" never
+           runs this plugin, because the goal belongs to the package phase. -->
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <version>${spring-boot.version}</version>
+        <configuration>
+          <mainClass>io.github.vitthal4288264.camunda30.spring.SpringWorkerApplication</mainClass>
+        </configuration>
+        <executions>
+          <execution>
+            <id>repackage</id>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Day 14: mvn -Pintegration test -Dtest='*ProcessTest'
+         Runs the tests under src/integration-test/java against a real Camunda engine, which Camunda Process Test
+         starts in a Docker container. Needs a running Docker daemon and access to Docker Hub. The tests are not part
+         of the normal build, so "mvn test" works without Docker. -->
+    <profile>
+      <id>integration</id>
+      <dependencies>
+        <dependency>
+          <groupId>io.camunda</groupId>
+          <artifactId>camunda-process-test-spring</artifactId>
+          <version>${camunda.version}</version>
+          <scope>test</scope>
+        </dependency>
+        <!-- @SpringBootTest and the Spring test support. Declared here as well because I did not check whether
+             camunda-process-test-spring brings them along. -->
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-test</artifactId>
+          <version>${spring-boot.version}</version>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <!-- Adds a second test source folder. The normal build never compiles it, so a missing Docker or an
+               unresolvable test dependency cannot break "mvn test". -->
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.0</version>
+            <executions>
+              <execution>
+                <id>add-integration-test-sources</id>
+                <phase>generate-test-sources</phase>
+                <goals>
+                  <goal>add-test-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>src/integration-test/java</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

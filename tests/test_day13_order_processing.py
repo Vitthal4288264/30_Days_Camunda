@@ -162,21 +162,13 @@ def test_doc_covers_the_required_parts():
         assert needed in text, needed
 
 
-def test_snapshot_is_a_copy_of_the_cumulative_project_plus_this_days_files():
+def test_snapshot_keeps_the_day13_project_with_readme_notes_and_models():
+    # java/ and the stub have moved on since day 13. The newest day's tests compare its snapshot with them.
     assert (SNAPSHOT / "README.md").read_text(encoding="utf-8").startswith("# Day 13")
-    extras = {
-        Path(DOC.name): DOC,
-        Path(BPMN.name): BPMN,
-        Path(DAY9_BPMN.name): DAY9_BPMN,
-        Path(DAY12_BPMN.name): DAY12_BPMN,
-        Path(STUB.name): STUB,
-    }
-    original = {p.relative_to(JAVA) for p in JAVA.rglob("*") if p.is_file() and "target" not in p.parts}
-    copied = {p.relative_to(SNAPSHOT) for p in SNAPSHOT.rglob("*")
-              if p.is_file() and not {"target", "__pycache__"} & set(p.parts)}
-    assert copied - original == {Path("README.md"), *extras}
-    assert original <= copied
-    for relative in original:
-        assert (JAVA / relative).read_bytes() == (SNAPSHOT / relative).read_bytes(), relative
-    for copy, source in extras.items():
+    for copy, source in {DOC.name: DOC, BPMN.name: BPMN, DAY9_BPMN.name: DAY9_BPMN, DAY12_BPMN.name: DAY12_BPMN}.items():
         assert (SNAPSHOT / copy).read_bytes() == source.read_bytes(), copy
+    snapshot_stub = (SNAPSHOT / STUB.name).read_text(encoding="utf-8")
+    assert "class PaymentStub" in snapshot_stub and "--host" not in snapshot_stub, "the snapshot keeps the stub of its day"
+    for needed in ("pom.xml", ".env.example", str(YAML.relative_to(JAVA)), str(JOBS.relative_to(JAVA)),
+                   str(RESERVATION.relative_to(JAVA)), str(INVENTORY.relative_to(JAVA))):
+        assert (SNAPSHOT / needed).is_file(), needed

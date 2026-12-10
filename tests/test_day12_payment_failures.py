@@ -163,10 +163,13 @@ def test_doc_covers_the_required_parts():
 
 
 def test_snapshot_keeps_the_day12_project_with_readme_notes_and_models():
-    # java/ has moved on since day 12. The newest day's tests compare its snapshot with it.
+    # java/ and the stub have moved on since day 12. The newest day's tests compare its snapshot with them.
     assert (SNAPSHOT / "README.md").read_text(encoding="utf-8").startswith("# Day 12")
-    for copy, source in {DOC.name: DOC, BPMN.name: BPMN, DAY9_BPMN.name: DAY9_BPMN, STUB.name: STUB}.items():
+    for copy, source in {DOC.name: DOC, BPMN.name: BPMN, DAY9_BPMN.name: DAY9_BPMN}.items():
         assert (SNAPSHOT / copy).read_bytes() == source.read_bytes(), copy
+    # tools/payment_stub.py gained --host on day 14. The snapshot keeps the stub of its own day.
+    snapshot_stub = (SNAPSHOT / STUB.name).read_text(encoding="utf-8")
+    assert "class PaymentStub" in snapshot_stub and "--host" not in snapshot_stub
     for needed in ("pom.xml", ".env.example", str(YAML.relative_to(JAVA)), str(JOBS.relative_to(JAVA)),
                    str(POLICY.relative_to(JAVA))):
         assert (SNAPSHOT / needed).is_file(), needed
