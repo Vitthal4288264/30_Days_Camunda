@@ -17,11 +17,11 @@ WORKDIR /build
 COPY pom.xml ./
 COPY src ./src
 
-# The cache mount keeps the downloaded dependencies between builds on the same machine. Tests are not run here:
-# "mvn test" is its own step in CI, and the Camunda Process Test classes need Docker, which a build stage lacks.
-# The jar name comes from <finalName> in pom.xml.
+# The cache mount keeps the downloaded dependencies between builds on the same machine. Tests are neither run nor
+# compiled here ("mvn test" is its own step in CI): -DskipTests would still compile them, and the first CI run showed
+# that a compile error in a test class then breaks the image build. The jar name comes from <finalName> in pom.xml.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp -DskipTests package
+    mvn -B -ntp -Dmaven.test.skip=true package
 
 # ---- runtime stage: a JRE and the jar, nothing else -------------------------------------------------------------
 FROM eclipse-temurin:21-jre

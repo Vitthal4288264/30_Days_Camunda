@@ -19,6 +19,7 @@ The inventory and the payment API are still **made up** (`InMemoryInventory`, `t
 - **Never compiled or run anywhere:** the two Camunda Process Test classes in `java/src/integration-test/java`. They use the API as the 8.10 docs describe it, nothing more is known.
 - **Nothing was run against a Camunda cluster**, and the Docker Compose file was not started.
 - The real check is the GitHub Actions run for this commit: jobs `java` (the unit tests with the real libraries), `docker` (builds the image, starts it, checks user and shutdown) and `process-tests` (the Camunda Process Test classes). Their result was not known when this was written; see the README of the repository or the run list.
+- **The first GitHub Actions run of this day failed**, which is what the stand-ins could not tell me: `java`, `docker` and `process-tests` all stopped at one compile error in `ModelWalker`. My stand-in for `BpmnError.getVariables()` returned a `Map`; the real method returns `Object`. The next commit fixes it (the walker now checks for a map) and also changes the Docker build to `-Dmaven.test.skip=true`, see below. What happened in the runs after that is not written here, because this file was committed before their results were known: look at the Actions list for this repository.
 - No preview picture of the model was rendered. Open the file in Camunda Modeler to see it.
 
 ## What I built
@@ -111,6 +112,8 @@ Documented, not executed. The compose file expects the Camunda service to be cal
 
 ## What I learned
 
+- A hand-written stand-in for a library class passes my own tests and says nothing about the real class. The one compile error of this day was exactly that, and only CI with the real libraries could show it.
+- `-DskipTests` skips running the tests but still **compiles** them; `-Dmaven.test.skip=true` skips both. The image build uses the second, so a test class can never break the image.
 - A test of a workflow has three subjects: the model, the code, and the agreement between them. The agreement is the one that breaks without anyone noticing, and a contract test that compares two files is cheap.
 - Mocking a worker with Camunda Process Test and running the real worker answer different questions. The first isolates the model (what does the process do if stock is short?). The second isolates the code (does my worker give the answer the model expects?).
 - A stand-in engine is useful only while it refuses what it does not understand. The walker throws on every element it does not handle, so passing tests mean something.

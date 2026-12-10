@@ -243,7 +243,7 @@ def test_dockerfile_copies_the_jar_that_the_pom_names_and_hands_the_signal_to_th
     assert f"/build/target/{final_name}.jar" in text
     assert f"/app/{final_name}.jar" in text
     assert 'ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/order-worker.jar"]' in text
-    assert "-DskipTests" in text and "package" in text
+    assert "mvn -B -ntp -Dmaven.test.skip=true package" in text, "-DskipTests would still compile the tests"
 
 
 def test_dockerfile_holds_no_secret_and_no_address_of_a_cluster():

@@ -211,8 +211,13 @@ final class ModelWalker {
         for (Element boundary : boundaryEvents.getOrDefault(taskId, List.of())) {
             String code = errorCodeOf(boundary);
             if (code == null || code.equals(error.getErrorCode())) {
-                if (error.getVariables() != null) {
-                    variables.putAll(error.getVariables());
+                // getVariables() is typed Object in the client; the workers of this project always send a map.
+                Object thrown = error.getVariables();
+                if (thrown instanceof Map<?, ?> map) {
+                    map.forEach((key, value) -> variables.put(String.valueOf(key), value));
+                } else if (thrown != null) {
+                    throw new UnsupportedOperationException(
+                            "a BPMN error whose variables are not a map: " + thrown.getClass().getName());
                 }
                 applyOutputMappings(boundary, variables);
                 path.add(boundary.getAttribute("id"));
