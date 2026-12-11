@@ -82,6 +82,7 @@ Extensions once the basics work: parallel inventory checks across warehouses, pa
 - Since 8.8, Zeebe, Operate, Tasklist and Identity ship together as the Orchestration Cluster.
 - The 8.10 docs say the Zeebe client, the Zeebe Process Test library, and the separate Operate and Tasklist APIs are removed. Use the Camunda Java client, Camunda Process Test and the Orchestration Cluster REST API.
 - The 8.10 release notes I read on 2026-11-28 list alpha builds. Read again on 2026-12-04, the page gives 13 October 2026 as the 8.10 minor release date and lists patches up to 8.10.12. Check which 8.10 build you run.
+- Python SDK (checked against docs.camunda.io on 2026-12-12): `camunda-orchestration-sdk`, a client for the Orchestration Cluster REST API. The install page says SDK `n.y.z` matches server `8.n`, and the migration page says v10 tracks 8.10. The newest release on PyPI that day was 10.4.6, which the project pins. The install page still says the first stable release "will be 8.9.0", which looks out of date.
 - Worth exploring beyond classic workflow concepts: Camunda Hub, AI agent task and sub-process, agent visibility, Camunda Process Test AI-oriented assertions, ProcessOS. I have not verified these against the docs yet.
 
 ## Rules for every day

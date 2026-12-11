@@ -321,7 +321,8 @@ def test_the_stub_command_line_has_a_host_option_with_a_safe_default():
 
 def test_ci_keeps_the_two_old_jobs_and_adds_the_docker_and_process_test_jobs():
     jobs = _blocks(_code(CI), "jobs:")
-    assert list(jobs) == ["bpmn-and-python", "java", "docker", "process-tests"]
+    # Later days add jobs after these four (day 15: python-client), so the order of the first four is what is pinned.
+    assert list(jobs)[:4] == ["bpmn-and-python", "java", "docker", "process-tests"]
     java = "\n".join(jobs["java"])
     assert "mvn -B -ntp test" in java and "-Pintegration" not in java, "mvn test must not need Docker"
     process = "\n".join(jobs["process-tests"])

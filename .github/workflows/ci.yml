@@ -86,3 +86,23 @@ jobs:
           cache: maven
       - run: mvn -B -ntp -Pintegration test -Dtest='*ProcessTest' -Dsurefire.failIfNoSpecifiedTests=false
         working-directory: java
+
+  # Day 15: the Python project under python/ (and its Day-15 snapshot) on the oldest Python it supports and a recent one.
+  # The tests run the real Camunda Python SDK against a stand-in HTTP server on the loopback interface; there is no
+  # Camunda cluster here.
+  python-client:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e "python[dev]"
+      - run: pytest -q
+        working-directory: python
+      - run: pytest -q
+        working-directory: Day-15
