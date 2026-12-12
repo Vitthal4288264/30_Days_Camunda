@@ -87,7 +87,7 @@ jobs:
       - run: mvn -B -ntp -Pintegration test -Dtest='*ProcessTest' -Dsurefire.failIfNoSpecifiedTests=false
         working-directory: java
 
-  # Day 15: the Python project under python/ (and its Day-15 snapshot) on the oldest Python it supports and a recent one.
+  # Days 15 and 16: the Python project under python/ (and its Day-15 and Day-16 snapshots) on the oldest Python it supports and a recent one.
   # The tests run the real Camunda Python SDK against a stand-in HTTP server on the loopback interface; there is no
   # Camunda cluster here.
   python-client:
@@ -106,3 +106,5 @@ jobs:
         working-directory: python
       - run: pytest -q
         working-directory: Day-15
+      - run: pytest -q
+        working-directory: Day-16

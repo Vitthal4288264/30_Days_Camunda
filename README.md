@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the day 15 Python project's packaging and docs
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 and 16 (packaging, docs, agreement with the models and the Java worker)
 ```
 
 ```bash
@@ -19,7 +19,9 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
 
-To connect a Python application to a cluster (day 15: the official `camunda-orchestration-sdk`, checked settings, a topology check), see [the day 15 notes](docs/day15_python_client.md). `python -m camunda30.connection_check` needs a running cluster; the 78 tests do not, they run the real SDK against a stand-in HTTP server on the loopback interface.
+To run the Python customer validation worker of day 16 (`camunda30-validate-customer`, same job type and rules as the Java worker), see [the day 16 notes](docs/day16_python_job_worker.md). It needs a running cluster; its tests run the real SDK against the stand-in server.
+
+To connect a Python application to a cluster (day 15: the official `camunda-orchestration-sdk`, checked settings, a topology check), see [the day 15 notes](docs/day15_python_client.md). `python -m camunda30.connection_check` needs a running cluster; the tests do not, they run the real SDK against a stand-in HTTP server on the loopback interface.
 
 To test and deploy the whole order flow of day 14 (the offline model walker, the Camunda Process Test classes that need Docker, the Docker image and the compose file for the worker), see [the day 14 notes](docs/day14_testing_and_deployment.md). `cd java && mvn -q -DskipTests package` builds `target/order-worker.jar`, `docker build -t order-worker java` builds the image, `cd java && mvn -Pintegration test -Dtest='*ProcessTest'` runs the engine tests (needs Docker). None of these ran where this was written; the `java`, `docker` and `process-tests` jobs of GitHub Actions are the check.
 
@@ -54,7 +56,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 13 | [Concurrency, backpressure, idempotency: concurrent order worker](docs/day13_order_concurrency.md) | done |
 | 14 | [Java testing and deployment: order fulfillment process, test ladder, Dockerfile](docs/day14_testing_and_deployment.md) | done |
 | 15 | [Python client and authentication](docs/day15_python_client.md) | done |
-| 16 | Python job workers: customer validation | |
+| 16 | [Python job workers: customer validation](docs/day16_python_job_worker.md) | done |
 | 17 | asyncio workers | |
 | 18 | FastAPI customer verification API | |
 | 19 | Python error handling and retries | |
