@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 and 16 (packaging, docs, agreement with the models and the Java worker)
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 17 (packaging, docs, agreement with the models and the Java workers)
 ```
 
 ```bash
@@ -18,6 +18,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To run both Python order workers of day 17 on one event loop (`camunda30-order-workers`: customer validation and inventory), see [the day 17 notes](docs/day17_async_workers.md). Do not run it next to the Java application: each keeps its own stock.
 
 To run the Python customer validation worker of day 16 (`camunda30-validate-customer`, same job type and rules as the Java worker), see [the day 16 notes](docs/day16_python_job_worker.md). It needs a running cluster; its tests run the real SDK against the stand-in server.
 
@@ -57,7 +59,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 14 | [Java testing and deployment: order fulfillment process, test ladder, Dockerfile](docs/day14_testing_and_deployment.md) | done |
 | 15 | [Python client and authentication](docs/day15_python_client.md) | done |
 | 16 | [Python job workers: customer validation](docs/day16_python_job_worker.md) | done |
-| 17 | asyncio workers | |
+| 17 | [asyncio workers: customer validation and inventory](docs/day17_async_workers.md) | done |
 | 18 | FastAPI customer verification API | |
 | 19 | Python error handling and retries | |
 | 20 | Robust order processing | |

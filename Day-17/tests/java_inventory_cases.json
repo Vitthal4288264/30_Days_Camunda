@@ -1,0 +1,990 @@
+{
+ "generated_by": "tools/java_inventory_cases.py, running the classes of java/.../order/ on one inventory",
+ "seed": "BOLT-10=10,NUT-20=5,WASHER-30=0",
+ "steps": [
+  {
+   "order": {
+    "orderId": "A-1",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 4
+     },
+     {
+      "sku": "NUT-20",
+      "quantity": 2
+     }
+    ],
+    "customerId": "C-1001"
+   },
+   "answer": {
+    "status": "RESERVED",
+    "reservationId": "res-1",
+    "reason": null
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1",
+    "items": [
+     {
+      "sku": "NUT-20",
+      "quantity": 2
+     },
+     {
+      "sku": "BOLT-10",
+      "quantity": 4
+     }
+    ]
+   },
+   "answer": {
+    "status": "RESERVED",
+    "reservationId": "res-1",
+    "reason": null
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 5
+     },
+     {
+      "sku": "NUT-20",
+      "quantity": 2
+     }
+    ]
+   },
+   "answer": {
+    "conflict": "the order id was reserved before with different quantities"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-2",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     },
+     {
+      "sku": "NUT-20",
+      "quantity": 4
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for NUT-20"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-3",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 7
+     },
+     {
+      "sku": "WASHER-30",
+      "quantity": 1
+     },
+     {
+      "sku": "GEAR-1",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for BOLT-10; not enough stock for WASHER-30; unknown sku GEAR-1"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-4",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 6
+     },
+     {
+      "sku": "NUT-20",
+      "quantity": 3
+     }
+    ]
+   },
+   "answer": {
+    "status": "RESERVED",
+    "reservationId": "res-2",
+    "reason": null
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-5",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for BOLT-10"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-2",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     },
+     {
+      "sku": "NUT-20",
+      "quantity": 4
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for NUT-20"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-2",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "conflict": "the order id was reserved before with different quantities"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-1",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 0
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-2",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": -1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-3",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1001
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-4",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1.5
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-5",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": "2"
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-6",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": true
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-7",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": null
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-8",
+    "items": [
+     {
+      "sku": "NUT-20",
+      "quantity": 2.0
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for NUT-20"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-9",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1000
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "not enough stock for BOLT-10"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-10",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1e+30
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "Q-11",
+    "items": [
+     {
+      "sku": "BOLT-10"
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "P-1",
+    "items": [
+     {
+      "sku": "bad sku",
+      "quantity": 0
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "sku must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "P-2",
+    "items": [
+     {
+      "sku": "bad sku",
+      "quantity": 2000
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "bad id",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": "x"
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "quantity must be a whole number from 1 to 1000"
+   }
+  },
+  {
+   "order": {
+    "orderId": "bad id",
+    "items": []
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "P-3",
+    "items": [
+     {
+      "sku": "",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "sku must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "P-4",
+    "items": [
+     {
+      "sku": 7,
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "sku must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "P-5",
+    "items": [
+     {
+      "sku": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "sku must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "\u00c5-1",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": 12345,
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-1"
+   },
+   "answer": {
+    "invalid": "items must be a list"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-2",
+    "items": []
+   },
+   "answer": {
+    "invalid": "items must hold at least one line"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-3",
+    "items": "BOLT-10"
+   },
+   "answer": {
+    "invalid": "items must be a list"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-4",
+    "items": [
+     "BOLT-10"
+    ]
+   },
+   "answer": {
+    "invalid": "each item must be an object"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-5",
+    "items": [
+     null
+    ]
+   },
+   "answer": {
+    "invalid": "each item must be an object"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-6",
+    "items": [
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     },
+     {
+      "sku": "BOLT-10",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "a sku may appear only once in items"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-7",
+    "items": [
+     {
+      "sku": "S-0",
+      "quantity": 1
+     },
+     {
+      "sku": "S-1",
+      "quantity": 1
+     },
+     {
+      "sku": "S-2",
+      "quantity": 1
+     },
+     {
+      "sku": "S-3",
+      "quantity": 1
+     },
+     {
+      "sku": "S-4",
+      "quantity": 1
+     },
+     {
+      "sku": "S-5",
+      "quantity": 1
+     },
+     {
+      "sku": "S-6",
+      "quantity": 1
+     },
+     {
+      "sku": "S-7",
+      "quantity": 1
+     },
+     {
+      "sku": "S-8",
+      "quantity": 1
+     },
+     {
+      "sku": "S-9",
+      "quantity": 1
+     },
+     {
+      "sku": "S-10",
+      "quantity": 1
+     },
+     {
+      "sku": "S-11",
+      "quantity": 1
+     },
+     {
+      "sku": "S-12",
+      "quantity": 1
+     },
+     {
+      "sku": "S-13",
+      "quantity": 1
+     },
+     {
+      "sku": "S-14",
+      "quantity": 1
+     },
+     {
+      "sku": "S-15",
+      "quantity": 1
+     },
+     {
+      "sku": "S-16",
+      "quantity": 1
+     },
+     {
+      "sku": "S-17",
+      "quantity": 1
+     },
+     {
+      "sku": "S-18",
+      "quantity": 1
+     },
+     {
+      "sku": "S-19",
+      "quantity": 1
+     },
+     {
+      "sku": "S-20",
+      "quantity": 1
+     },
+     {
+      "sku": "S-21",
+      "quantity": 1
+     },
+     {
+      "sku": "S-22",
+      "quantity": 1
+     },
+     {
+      "sku": "S-23",
+      "quantity": 1
+     },
+     {
+      "sku": "S-24",
+      "quantity": 1
+     },
+     {
+      "sku": "S-25",
+      "quantity": 1
+     },
+     {
+      "sku": "S-26",
+      "quantity": 1
+     },
+     {
+      "sku": "S-27",
+      "quantity": 1
+     },
+     {
+      "sku": "S-28",
+      "quantity": 1
+     },
+     {
+      "sku": "S-29",
+      "quantity": 1
+     },
+     {
+      "sku": "S-30",
+      "quantity": 1
+     },
+     {
+      "sku": "S-31",
+      "quantity": 1
+     },
+     {
+      "sku": "S-32",
+      "quantity": 1
+     },
+     {
+      "sku": "S-33",
+      "quantity": 1
+     },
+     {
+      "sku": "S-34",
+      "quantity": 1
+     },
+     {
+      "sku": "S-35",
+      "quantity": 1
+     },
+     {
+      "sku": "S-36",
+      "quantity": 1
+     },
+     {
+      "sku": "S-37",
+      "quantity": 1
+     },
+     {
+      "sku": "S-38",
+      "quantity": 1
+     },
+     {
+      "sku": "S-39",
+      "quantity": 1
+     },
+     {
+      "sku": "S-40",
+      "quantity": 1
+     },
+     {
+      "sku": "S-41",
+      "quantity": 1
+     },
+     {
+      "sku": "S-42",
+      "quantity": 1
+     },
+     {
+      "sku": "S-43",
+      "quantity": 1
+     },
+     {
+      "sku": "S-44",
+      "quantity": 1
+     },
+     {
+      "sku": "S-45",
+      "quantity": 1
+     },
+     {
+      "sku": "S-46",
+      "quantity": 1
+     },
+     {
+      "sku": "S-47",
+      "quantity": 1
+     },
+     {
+      "sku": "S-48",
+      "quantity": 1
+     },
+     {
+      "sku": "S-49",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "status": "OUT_OF_STOCK",
+    "reservationId": null,
+    "reason": "unknown sku S-0; unknown sku S-1; unknown sku S-2; unknown sku S-3; unknown sku S-4; unknown sku S-5; unknown sku S-6; unknown sku S-7; unknown sku S-8; unknown sku S-9; unknown sku S-10; unknown sku S-11; unknown sku S-12; unknown sku S-13; unknown sku S-14; unknown sku S-15; unknown sku S-16; unknown sku S-17; unknown sku S-18; unknown sku S-19; unknown sku S-20; unknown sku S-21; unknown sku S-22; unknown sku S-23; unknown sku S-24; unknown sku S-25; unknown sku S-26; unknown sku S-27; unknown sku S-28; unknown sku S-29; unknown sku S-30; unknown sku S-31; unknown sku S-32; unknown sku S-33; unknown sku S-34; unknown sku S-35; unknown sku S-36; unknown sku S-37; unknown sku S-38; unknown sku S-39; unknown sku S-40; unknown sku S-41; unknown sku S-42; unknown sku S-43; unknown sku S-44; unknown sku S-45; unknown sku S-46; unknown sku S-47; unknown sku S-48; unknown sku S-49"
+   }
+  },
+  {
+   "order": {
+    "orderId": "L-8",
+    "items": [
+     {
+      "sku": "S-0",
+      "quantity": 1
+     },
+     {
+      "sku": "S-1",
+      "quantity": 1
+     },
+     {
+      "sku": "S-2",
+      "quantity": 1
+     },
+     {
+      "sku": "S-3",
+      "quantity": 1
+     },
+     {
+      "sku": "S-4",
+      "quantity": 1
+     },
+     {
+      "sku": "S-5",
+      "quantity": 1
+     },
+     {
+      "sku": "S-6",
+      "quantity": 1
+     },
+     {
+      "sku": "S-7",
+      "quantity": 1
+     },
+     {
+      "sku": "S-8",
+      "quantity": 1
+     },
+     {
+      "sku": "S-9",
+      "quantity": 1
+     },
+     {
+      "sku": "S-10",
+      "quantity": 1
+     },
+     {
+      "sku": "S-11",
+      "quantity": 1
+     },
+     {
+      "sku": "S-12",
+      "quantity": 1
+     },
+     {
+      "sku": "S-13",
+      "quantity": 1
+     },
+     {
+      "sku": "S-14",
+      "quantity": 1
+     },
+     {
+      "sku": "S-15",
+      "quantity": 1
+     },
+     {
+      "sku": "S-16",
+      "quantity": 1
+     },
+     {
+      "sku": "S-17",
+      "quantity": 1
+     },
+     {
+      "sku": "S-18",
+      "quantity": 1
+     },
+     {
+      "sku": "S-19",
+      "quantity": 1
+     },
+     {
+      "sku": "S-20",
+      "quantity": 1
+     },
+     {
+      "sku": "S-21",
+      "quantity": 1
+     },
+     {
+      "sku": "S-22",
+      "quantity": 1
+     },
+     {
+      "sku": "S-23",
+      "quantity": 1
+     },
+     {
+      "sku": "S-24",
+      "quantity": 1
+     },
+     {
+      "sku": "S-25",
+      "quantity": 1
+     },
+     {
+      "sku": "S-26",
+      "quantity": 1
+     },
+     {
+      "sku": "S-27",
+      "quantity": 1
+     },
+     {
+      "sku": "S-28",
+      "quantity": 1
+     },
+     {
+      "sku": "S-29",
+      "quantity": 1
+     },
+     {
+      "sku": "S-30",
+      "quantity": 1
+     },
+     {
+      "sku": "S-31",
+      "quantity": 1
+     },
+     {
+      "sku": "S-32",
+      "quantity": 1
+     },
+     {
+      "sku": "S-33",
+      "quantity": 1
+     },
+     {
+      "sku": "S-34",
+      "quantity": 1
+     },
+     {
+      "sku": "S-35",
+      "quantity": 1
+     },
+     {
+      "sku": "S-36",
+      "quantity": 1
+     },
+     {
+      "sku": "S-37",
+      "quantity": 1
+     },
+     {
+      "sku": "S-38",
+      "quantity": 1
+     },
+     {
+      "sku": "S-39",
+      "quantity": 1
+     },
+     {
+      "sku": "S-40",
+      "quantity": 1
+     },
+     {
+      "sku": "S-41",
+      "quantity": 1
+     },
+     {
+      "sku": "S-42",
+      "quantity": 1
+     },
+     {
+      "sku": "S-43",
+      "quantity": 1
+     },
+     {
+      "sku": "S-44",
+      "quantity": 1
+     },
+     {
+      "sku": "S-45",
+      "quantity": 1
+     },
+     {
+      "sku": "S-46",
+      "quantity": 1
+     },
+     {
+      "sku": "S-47",
+      "quantity": 1
+     },
+     {
+      "sku": "S-48",
+      "quantity": 1
+     },
+     {
+      "sku": "S-49",
+      "quantity": 1
+     },
+     {
+      "sku": "S-50",
+      "quantity": 1
+     }
+    ]
+   },
+   "answer": {
+    "invalid": "items must hold at most 50 lines"
+   }
+  }
+ ]
+}
