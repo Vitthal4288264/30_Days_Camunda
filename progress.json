@@ -18,6 +18,7 @@
     {"day": 14, "feature": "Testing and deployment: combined order fulfillment model, offline model walker with contract tests, Camunda Process Test classes behind an opt-in profile, repackaged jar, Dockerfile, worker compose file and CI jobs", "date": "2026-12-11"},
     {"day": 15, "feature": "Python client and authentication: camunda30 project with checked connection settings (none, basic, OAuth), sync and async client factory, connection check, and tests of the real SDK against a loopback stand-in server", "date": "2026-12-12"},
     {"day": 16, "feature": "Python job worker: customer validation with the same rules as the Java worker, activation, completion and failure through the real SDK against the loopback stand-in, clean stop on signals", "date": "2026-12-13"},
-    {"day": 17, "feature": "Python asyncio workers: a reserve-inventory worker matching the Java one, run next to customer validation on one event loop, with concurrency tests of the real SDK against the loopback stand-in", "date": "2026-12-14"}
+    {"day": 17, "feature": "Python asyncio workers: a reserve-inventory worker matching the Java one, run next to customer validation on one event loop, with concurrency tests of the real SDK against the loopback stand-in", "date": "2026-12-14"},
+    {"day": 18, "feature": "FastAPI customer verification API: verify at once or start the customer-validation process, Pydantic request model, cluster errors mapped to gateway statuses, tests of the real SDK against the loopback stand-in", "date": "2026-12-15"}
   ]
 }

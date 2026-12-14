@@ -1,6 +1,7 @@
 """A stand-in for the HTTP endpoints the connection check and the workers touch, on the loopback interface.
 
-It is NOT Camunda. GET /v2/topology answers with a response shaped like the documented 8.10 one (the field names were
+It is NOT Camunda. POST /v2/process-instances answers like the "Create process instance" page and the SDK's result
+model, with a made-up key; nothing is started. GET /v2/topology answers with a response shaped like the documented 8.10 one (the field names were
 compared with the "Get cluster topology" page and with the SDK's own model), and POST /oauth/token plays an identity
 provider. The job endpoints (activate, complete, fail, throw error) follow the "Activate jobs", "Complete job" and
 "Fail job" pages: a queue of jobs is handed out once, and every command is answered with 204 unless a test says
@@ -92,15 +93,19 @@ class _Server(ThreadingHTTPServer):
 
 class StubCluster:
     def __init__(self, *, basic=None, bearer=None, oauth_client=None, token="stub-access-token", topology_delay=0.0,
-                 jobs=(), command_status=None):
+                 jobs=(), command_status=None, start_status=None, start_delay=0.0, start_answer=None):
         """basic: (user, password) the topology endpoint demands, bearer: the token it demands,
         oauth_client: (client id, secret) the token endpoint accepts. With none of them, anything is accepted.
         jobs: activated_job() dicts to hand out, each once. command_status: {job key: HTTP status} for the commands
-        that should be refused instead of answered with 204."""
+        that should be refused instead of answered with 204.
+        start_status refuses POST /v2/process-instances with that status, start_delay answers it late, and
+        start_answer replaces the body of its 200."""
         self.basic, self.bearer, self.oauth_client, self.token = basic, bearer, oauth_client, token
         self.topology_delay = topology_delay
         self.jobs = list(jobs)
         self.command_status = dict(command_status or {})
+        self.start_status, self.start_delay, self.start_answer = start_status, start_delay, start_answer
+        self._started = 0
         self._jobs_lock = threading.Lock()
         self.requests: list[Recorded] = []
         self._server = _Server(("127.0.0.1", 0), self._handler())
@@ -185,6 +190,30 @@ class StubCluster:
                 self.send_response(204)
                 self.end_headers()
 
+            def _start_instance(self, recorded: Recorded) -> None:
+                if not cluster._authorized(recorded.headers.get("authorization")):
+                    return self._problem(401, "Unauthorized")
+                if cluster.start_delay:
+                    time.sleep(cluster.start_delay)
+                if cluster.start_status:
+                    return self._problem(cluster.start_status, "Refused")
+                if cluster.start_answer is not None:
+                    return self._send(200, cluster.start_answer)
+                wanted = recorded.json()
+                with cluster._jobs_lock:
+                    cluster._started += 1
+                    number = cluster._started
+                self._send(200, {
+                    "processDefinitionId": wanted["processDefinitionId"],
+                    "processDefinitionVersion": 1,
+                    "tenantId": wanted.get("tenantId", "<default>"),
+                    "variables": {},
+                    "processDefinitionKey": "2251799813686749",
+                    "processInstanceKey": str(2251799813690000 + number),
+                    "tags": [],
+                    "businessId": None,
+                })
+
             def do_GET(self):
                 recorded = self._record()
                 if recorded.path != "/v2/topology":
@@ -202,6 +231,8 @@ class StubCluster:
                 recorded = self._record()
                 if recorded.path.startswith("/v2/jobs/"):
                     return self._jobs(recorded)
+                if recorded.path == "/v2/process-instances":
+                    return self._start_instance(recorded)
                 if recorded.path != "/oauth/token":
                     return self._send(404, {"title": "Not Found", "status": 404}, "application/problem+json")
                 form = recorded.form()
