@@ -1,7 +1,7 @@
 [project]
 name = "camunda30-python"
 version = "0.1.0"
-description = "Python track of 30 Days of Camunda 8.10 (days 15 to 21): connection settings, job workers and an API"
+description = "Python track of 30 Days of Camunda 8.10 (days 15 to 21): connection settings, job workers, an API and payment failure handling"
 requires-python = ">=3.10"
 dependencies = [
     # v10 of the SDK tracks Camunda 8.10 (SDK n.y.z -> server 8.n, see docs/day15_python_client.md).
@@ -26,6 +26,7 @@ camunda30-check = "camunda30.connection_check:main"
 camunda30-validate-customer = "camunda30.customer_validation_worker:main"
 camunda30-order-workers = "camunda30.order_workers:main"
 camunda30-api = "camunda30.api:main"
+camunda30-process-payment = "camunda30.payment_worker:main"
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -1,0 +1,1684 @@
+{
+ "generated_by": "tools/java_payment_cases.py, running PaymentFailurePolicy, PaymentApiException and PaymentRequest from java/.../payment/",
+ "java_version": "21.0.13.1",
+ "reactions": {
+  "100": "NEEDS_OPERATOR",
+  "101": "NEEDS_OPERATOR",
+  "102": "NEEDS_OPERATOR",
+  "103": "NEEDS_OPERATOR",
+  "104": "NEEDS_OPERATOR",
+  "105": "NEEDS_OPERATOR",
+  "106": "NEEDS_OPERATOR",
+  "107": "NEEDS_OPERATOR",
+  "108": "NEEDS_OPERATOR",
+  "109": "NEEDS_OPERATOR",
+  "110": "NEEDS_OPERATOR",
+  "111": "NEEDS_OPERATOR",
+  "112": "NEEDS_OPERATOR",
+  "113": "NEEDS_OPERATOR",
+  "114": "NEEDS_OPERATOR",
+  "115": "NEEDS_OPERATOR",
+  "116": "NEEDS_OPERATOR",
+  "117": "NEEDS_OPERATOR",
+  "118": "NEEDS_OPERATOR",
+  "119": "NEEDS_OPERATOR",
+  "120": "NEEDS_OPERATOR",
+  "121": "NEEDS_OPERATOR",
+  "122": "NEEDS_OPERATOR",
+  "123": "NEEDS_OPERATOR",
+  "124": "NEEDS_OPERATOR",
+  "125": "NEEDS_OPERATOR",
+  "126": "NEEDS_OPERATOR",
+  "127": "NEEDS_OPERATOR",
+  "128": "NEEDS_OPERATOR",
+  "129": "NEEDS_OPERATOR",
+  "130": "NEEDS_OPERATOR",
+  "131": "NEEDS_OPERATOR",
+  "132": "NEEDS_OPERATOR",
+  "133": "NEEDS_OPERATOR",
+  "134": "NEEDS_OPERATOR",
+  "135": "NEEDS_OPERATOR",
+  "136": "NEEDS_OPERATOR",
+  "137": "NEEDS_OPERATOR",
+  "138": "NEEDS_OPERATOR",
+  "139": "NEEDS_OPERATOR",
+  "140": "NEEDS_OPERATOR",
+  "141": "NEEDS_OPERATOR",
+  "142": "NEEDS_OPERATOR",
+  "143": "NEEDS_OPERATOR",
+  "144": "NEEDS_OPERATOR",
+  "145": "NEEDS_OPERATOR",
+  "146": "NEEDS_OPERATOR",
+  "147": "NEEDS_OPERATOR",
+  "148": "NEEDS_OPERATOR",
+  "149": "NEEDS_OPERATOR",
+  "150": "NEEDS_OPERATOR",
+  "151": "NEEDS_OPERATOR",
+  "152": "NEEDS_OPERATOR",
+  "153": "NEEDS_OPERATOR",
+  "154": "NEEDS_OPERATOR",
+  "155": "NEEDS_OPERATOR",
+  "156": "NEEDS_OPERATOR",
+  "157": "NEEDS_OPERATOR",
+  "158": "NEEDS_OPERATOR",
+  "159": "NEEDS_OPERATOR",
+  "160": "NEEDS_OPERATOR",
+  "161": "NEEDS_OPERATOR",
+  "162": "NEEDS_OPERATOR",
+  "163": "NEEDS_OPERATOR",
+  "164": "NEEDS_OPERATOR",
+  "165": "NEEDS_OPERATOR",
+  "166": "NEEDS_OPERATOR",
+  "167": "NEEDS_OPERATOR",
+  "168": "NEEDS_OPERATOR",
+  "169": "NEEDS_OPERATOR",
+  "170": "NEEDS_OPERATOR",
+  "171": "NEEDS_OPERATOR",
+  "172": "NEEDS_OPERATOR",
+  "173": "NEEDS_OPERATOR",
+  "174": "NEEDS_OPERATOR",
+  "175": "NEEDS_OPERATOR",
+  "176": "NEEDS_OPERATOR",
+  "177": "NEEDS_OPERATOR",
+  "178": "NEEDS_OPERATOR",
+  "179": "NEEDS_OPERATOR",
+  "180": "NEEDS_OPERATOR",
+  "181": "NEEDS_OPERATOR",
+  "182": "NEEDS_OPERATOR",
+  "183": "NEEDS_OPERATOR",
+  "184": "NEEDS_OPERATOR",
+  "185": "NEEDS_OPERATOR",
+  "186": "NEEDS_OPERATOR",
+  "187": "NEEDS_OPERATOR",
+  "188": "NEEDS_OPERATOR",
+  "189": "NEEDS_OPERATOR",
+  "190": "NEEDS_OPERATOR",
+  "191": "NEEDS_OPERATOR",
+  "192": "NEEDS_OPERATOR",
+  "193": "NEEDS_OPERATOR",
+  "194": "NEEDS_OPERATOR",
+  "195": "NEEDS_OPERATOR",
+  "196": "NEEDS_OPERATOR",
+  "197": "NEEDS_OPERATOR",
+  "198": "NEEDS_OPERATOR",
+  "199": "NEEDS_OPERATOR",
+  "200": "RETRY_LATER",
+  "201": "RETRY_LATER",
+  "202": "RETRY_LATER",
+  "203": "RETRY_LATER",
+  "204": "RETRY_LATER",
+  "205": "RETRY_LATER",
+  "206": "RETRY_LATER",
+  "207": "RETRY_LATER",
+  "208": "RETRY_LATER",
+  "209": "RETRY_LATER",
+  "210": "RETRY_LATER",
+  "211": "RETRY_LATER",
+  "212": "RETRY_LATER",
+  "213": "RETRY_LATER",
+  "214": "RETRY_LATER",
+  "215": "RETRY_LATER",
+  "216": "RETRY_LATER",
+  "217": "RETRY_LATER",
+  "218": "RETRY_LATER",
+  "219": "RETRY_LATER",
+  "220": "RETRY_LATER",
+  "221": "RETRY_LATER",
+  "222": "RETRY_LATER",
+  "223": "RETRY_LATER",
+  "224": "RETRY_LATER",
+  "225": "RETRY_LATER",
+  "226": "RETRY_LATER",
+  "227": "RETRY_LATER",
+  "228": "RETRY_LATER",
+  "229": "RETRY_LATER",
+  "230": "RETRY_LATER",
+  "231": "RETRY_LATER",
+  "232": "RETRY_LATER",
+  "233": "RETRY_LATER",
+  "234": "RETRY_LATER",
+  "235": "RETRY_LATER",
+  "236": "RETRY_LATER",
+  "237": "RETRY_LATER",
+  "238": "RETRY_LATER",
+  "239": "RETRY_LATER",
+  "240": "RETRY_LATER",
+  "241": "RETRY_LATER",
+  "242": "RETRY_LATER",
+  "243": "RETRY_LATER",
+  "244": "RETRY_LATER",
+  "245": "RETRY_LATER",
+  "246": "RETRY_LATER",
+  "247": "RETRY_LATER",
+  "248": "RETRY_LATER",
+  "249": "RETRY_LATER",
+  "250": "RETRY_LATER",
+  "251": "RETRY_LATER",
+  "252": "RETRY_LATER",
+  "253": "RETRY_LATER",
+  "254": "RETRY_LATER",
+  "255": "RETRY_LATER",
+  "256": "RETRY_LATER",
+  "257": "RETRY_LATER",
+  "258": "RETRY_LATER",
+  "259": "RETRY_LATER",
+  "260": "RETRY_LATER",
+  "261": "RETRY_LATER",
+  "262": "RETRY_LATER",
+  "263": "RETRY_LATER",
+  "264": "RETRY_LATER",
+  "265": "RETRY_LATER",
+  "266": "RETRY_LATER",
+  "267": "RETRY_LATER",
+  "268": "RETRY_LATER",
+  "269": "RETRY_LATER",
+  "270": "RETRY_LATER",
+  "271": "RETRY_LATER",
+  "272": "RETRY_LATER",
+  "273": "RETRY_LATER",
+  "274": "RETRY_LATER",
+  "275": "RETRY_LATER",
+  "276": "RETRY_LATER",
+  "277": "RETRY_LATER",
+  "278": "RETRY_LATER",
+  "279": "RETRY_LATER",
+  "280": "RETRY_LATER",
+  "281": "RETRY_LATER",
+  "282": "RETRY_LATER",
+  "283": "RETRY_LATER",
+  "284": "RETRY_LATER",
+  "285": "RETRY_LATER",
+  "286": "RETRY_LATER",
+  "287": "RETRY_LATER",
+  "288": "RETRY_LATER",
+  "289": "RETRY_LATER",
+  "290": "RETRY_LATER",
+  "291": "RETRY_LATER",
+  "292": "RETRY_LATER",
+  "293": "RETRY_LATER",
+  "294": "RETRY_LATER",
+  "295": "RETRY_LATER",
+  "296": "RETRY_LATER",
+  "297": "RETRY_LATER",
+  "298": "RETRY_LATER",
+  "299": "RETRY_LATER",
+  "300": "NEEDS_OPERATOR",
+  "301": "NEEDS_OPERATOR",
+  "302": "NEEDS_OPERATOR",
+  "303": "NEEDS_OPERATOR",
+  "304": "NEEDS_OPERATOR",
+  "305": "NEEDS_OPERATOR",
+  "306": "NEEDS_OPERATOR",
+  "307": "NEEDS_OPERATOR",
+  "308": "NEEDS_OPERATOR",
+  "309": "NEEDS_OPERATOR",
+  "310": "NEEDS_OPERATOR",
+  "311": "NEEDS_OPERATOR",
+  "312": "NEEDS_OPERATOR",
+  "313": "NEEDS_OPERATOR",
+  "314": "NEEDS_OPERATOR",
+  "315": "NEEDS_OPERATOR",
+  "316": "NEEDS_OPERATOR",
+  "317": "NEEDS_OPERATOR",
+  "318": "NEEDS_OPERATOR",
+  "319": "NEEDS_OPERATOR",
+  "320": "NEEDS_OPERATOR",
+  "321": "NEEDS_OPERATOR",
+  "322": "NEEDS_OPERATOR",
+  "323": "NEEDS_OPERATOR",
+  "324": "NEEDS_OPERATOR",
+  "325": "NEEDS_OPERATOR",
+  "326": "NEEDS_OPERATOR",
+  "327": "NEEDS_OPERATOR",
+  "328": "NEEDS_OPERATOR",
+  "329": "NEEDS_OPERATOR",
+  "330": "NEEDS_OPERATOR",
+  "331": "NEEDS_OPERATOR",
+  "332": "NEEDS_OPERATOR",
+  "333": "NEEDS_OPERATOR",
+  "334": "NEEDS_OPERATOR",
+  "335": "NEEDS_OPERATOR",
+  "336": "NEEDS_OPERATOR",
+  "337": "NEEDS_OPERATOR",
+  "338": "NEEDS_OPERATOR",
+  "339": "NEEDS_OPERATOR",
+  "340": "NEEDS_OPERATOR",
+  "341": "NEEDS_OPERATOR",
+  "342": "NEEDS_OPERATOR",
+  "343": "NEEDS_OPERATOR",
+  "344": "NEEDS_OPERATOR",
+  "345": "NEEDS_OPERATOR",
+  "346": "NEEDS_OPERATOR",
+  "347": "NEEDS_OPERATOR",
+  "348": "NEEDS_OPERATOR",
+  "349": "NEEDS_OPERATOR",
+  "350": "NEEDS_OPERATOR",
+  "351": "NEEDS_OPERATOR",
+  "352": "NEEDS_OPERATOR",
+  "353": "NEEDS_OPERATOR",
+  "354": "NEEDS_OPERATOR",
+  "355": "NEEDS_OPERATOR",
+  "356": "NEEDS_OPERATOR",
+  "357": "NEEDS_OPERATOR",
+  "358": "NEEDS_OPERATOR",
+  "359": "NEEDS_OPERATOR",
+  "360": "NEEDS_OPERATOR",
+  "361": "NEEDS_OPERATOR",
+  "362": "NEEDS_OPERATOR",
+  "363": "NEEDS_OPERATOR",
+  "364": "NEEDS_OPERATOR",
+  "365": "NEEDS_OPERATOR",
+  "366": "NEEDS_OPERATOR",
+  "367": "NEEDS_OPERATOR",
+  "368": "NEEDS_OPERATOR",
+  "369": "NEEDS_OPERATOR",
+  "370": "NEEDS_OPERATOR",
+  "371": "NEEDS_OPERATOR",
+  "372": "NEEDS_OPERATOR",
+  "373": "NEEDS_OPERATOR",
+  "374": "NEEDS_OPERATOR",
+  "375": "NEEDS_OPERATOR",
+  "376": "NEEDS_OPERATOR",
+  "377": "NEEDS_OPERATOR",
+  "378": "NEEDS_OPERATOR",
+  "379": "NEEDS_OPERATOR",
+  "380": "NEEDS_OPERATOR",
+  "381": "NEEDS_OPERATOR",
+  "382": "NEEDS_OPERATOR",
+  "383": "NEEDS_OPERATOR",
+  "384": "NEEDS_OPERATOR",
+  "385": "NEEDS_OPERATOR",
+  "386": "NEEDS_OPERATOR",
+  "387": "NEEDS_OPERATOR",
+  "388": "NEEDS_OPERATOR",
+  "389": "NEEDS_OPERATOR",
+  "390": "NEEDS_OPERATOR",
+  "391": "NEEDS_OPERATOR",
+  "392": "NEEDS_OPERATOR",
+  "393": "NEEDS_OPERATOR",
+  "394": "NEEDS_OPERATOR",
+  "395": "NEEDS_OPERATOR",
+  "396": "NEEDS_OPERATOR",
+  "397": "NEEDS_OPERATOR",
+  "398": "NEEDS_OPERATOR",
+  "399": "NEEDS_OPERATOR",
+  "400": "NEEDS_OPERATOR",
+  "401": "NEEDS_OPERATOR",
+  "402": "NEEDS_OPERATOR",
+  "403": "NEEDS_OPERATOR",
+  "404": "NEEDS_OPERATOR",
+  "405": "NEEDS_OPERATOR",
+  "406": "NEEDS_OPERATOR",
+  "407": "NEEDS_OPERATOR",
+  "408": "RETRY_LATER",
+  "409": "REJECT",
+  "410": "NEEDS_OPERATOR",
+  "411": "NEEDS_OPERATOR",
+  "412": "NEEDS_OPERATOR",
+  "413": "NEEDS_OPERATOR",
+  "414": "NEEDS_OPERATOR",
+  "415": "NEEDS_OPERATOR",
+  "416": "NEEDS_OPERATOR",
+  "417": "NEEDS_OPERATOR",
+  "418": "NEEDS_OPERATOR",
+  "419": "NEEDS_OPERATOR",
+  "420": "NEEDS_OPERATOR",
+  "421": "NEEDS_OPERATOR",
+  "422": "REJECT",
+  "423": "NEEDS_OPERATOR",
+  "424": "NEEDS_OPERATOR",
+  "425": "NEEDS_OPERATOR",
+  "426": "NEEDS_OPERATOR",
+  "427": "NEEDS_OPERATOR",
+  "428": "NEEDS_OPERATOR",
+  "429": "RETRY_LATER",
+  "430": "NEEDS_OPERATOR",
+  "431": "NEEDS_OPERATOR",
+  "432": "NEEDS_OPERATOR",
+  "433": "NEEDS_OPERATOR",
+  "434": "NEEDS_OPERATOR",
+  "435": "NEEDS_OPERATOR",
+  "436": "NEEDS_OPERATOR",
+  "437": "NEEDS_OPERATOR",
+  "438": "NEEDS_OPERATOR",
+  "439": "NEEDS_OPERATOR",
+  "440": "NEEDS_OPERATOR",
+  "441": "NEEDS_OPERATOR",
+  "442": "NEEDS_OPERATOR",
+  "443": "NEEDS_OPERATOR",
+  "444": "NEEDS_OPERATOR",
+  "445": "NEEDS_OPERATOR",
+  "446": "NEEDS_OPERATOR",
+  "447": "NEEDS_OPERATOR",
+  "448": "NEEDS_OPERATOR",
+  "449": "NEEDS_OPERATOR",
+  "450": "NEEDS_OPERATOR",
+  "451": "NEEDS_OPERATOR",
+  "452": "NEEDS_OPERATOR",
+  "453": "NEEDS_OPERATOR",
+  "454": "NEEDS_OPERATOR",
+  "455": "NEEDS_OPERATOR",
+  "456": "NEEDS_OPERATOR",
+  "457": "NEEDS_OPERATOR",
+  "458": "NEEDS_OPERATOR",
+  "459": "NEEDS_OPERATOR",
+  "460": "NEEDS_OPERATOR",
+  "461": "NEEDS_OPERATOR",
+  "462": "NEEDS_OPERATOR",
+  "463": "NEEDS_OPERATOR",
+  "464": "NEEDS_OPERATOR",
+  "465": "NEEDS_OPERATOR",
+  "466": "NEEDS_OPERATOR",
+  "467": "NEEDS_OPERATOR",
+  "468": "NEEDS_OPERATOR",
+  "469": "NEEDS_OPERATOR",
+  "470": "NEEDS_OPERATOR",
+  "471": "NEEDS_OPERATOR",
+  "472": "NEEDS_OPERATOR",
+  "473": "NEEDS_OPERATOR",
+  "474": "NEEDS_OPERATOR",
+  "475": "NEEDS_OPERATOR",
+  "476": "NEEDS_OPERATOR",
+  "477": "NEEDS_OPERATOR",
+  "478": "NEEDS_OPERATOR",
+  "479": "NEEDS_OPERATOR",
+  "480": "NEEDS_OPERATOR",
+  "481": "NEEDS_OPERATOR",
+  "482": "NEEDS_OPERATOR",
+  "483": "NEEDS_OPERATOR",
+  "484": "NEEDS_OPERATOR",
+  "485": "NEEDS_OPERATOR",
+  "486": "NEEDS_OPERATOR",
+  "487": "NEEDS_OPERATOR",
+  "488": "NEEDS_OPERATOR",
+  "489": "NEEDS_OPERATOR",
+  "490": "NEEDS_OPERATOR",
+  "491": "NEEDS_OPERATOR",
+  "492": "NEEDS_OPERATOR",
+  "493": "NEEDS_OPERATOR",
+  "494": "NEEDS_OPERATOR",
+  "495": "NEEDS_OPERATOR",
+  "496": "NEEDS_OPERATOR",
+  "497": "NEEDS_OPERATOR",
+  "498": "NEEDS_OPERATOR",
+  "499": "NEEDS_OPERATOR",
+  "500": "RETRY_LATER",
+  "501": "RETRY_LATER",
+  "502": "RETRY_LATER",
+  "503": "RETRY_LATER",
+  "504": "RETRY_LATER",
+  "505": "RETRY_LATER",
+  "506": "RETRY_LATER",
+  "507": "RETRY_LATER",
+  "508": "RETRY_LATER",
+  "509": "RETRY_LATER",
+  "510": "RETRY_LATER",
+  "511": "RETRY_LATER",
+  "512": "RETRY_LATER",
+  "513": "RETRY_LATER",
+  "514": "RETRY_LATER",
+  "515": "RETRY_LATER",
+  "516": "RETRY_LATER",
+  "517": "RETRY_LATER",
+  "518": "RETRY_LATER",
+  "519": "RETRY_LATER",
+  "520": "RETRY_LATER",
+  "521": "RETRY_LATER",
+  "522": "RETRY_LATER",
+  "523": "RETRY_LATER",
+  "524": "RETRY_LATER",
+  "525": "RETRY_LATER",
+  "526": "RETRY_LATER",
+  "527": "RETRY_LATER",
+  "528": "RETRY_LATER",
+  "529": "RETRY_LATER",
+  "530": "RETRY_LATER",
+  "531": "RETRY_LATER",
+  "532": "RETRY_LATER",
+  "533": "RETRY_LATER",
+  "534": "RETRY_LATER",
+  "535": "RETRY_LATER",
+  "536": "RETRY_LATER",
+  "537": "RETRY_LATER",
+  "538": "RETRY_LATER",
+  "539": "RETRY_LATER",
+  "540": "RETRY_LATER",
+  "541": "RETRY_LATER",
+  "542": "RETRY_LATER",
+  "543": "RETRY_LATER",
+  "544": "RETRY_LATER",
+  "545": "RETRY_LATER",
+  "546": "RETRY_LATER",
+  "547": "RETRY_LATER",
+  "548": "RETRY_LATER",
+  "549": "RETRY_LATER",
+  "550": "RETRY_LATER",
+  "551": "RETRY_LATER",
+  "552": "RETRY_LATER",
+  "553": "RETRY_LATER",
+  "554": "RETRY_LATER",
+  "555": "RETRY_LATER",
+  "556": "RETRY_LATER",
+  "557": "RETRY_LATER",
+  "558": "RETRY_LATER",
+  "559": "RETRY_LATER",
+  "560": "RETRY_LATER",
+  "561": "RETRY_LATER",
+  "562": "RETRY_LATER",
+  "563": "RETRY_LATER",
+  "564": "RETRY_LATER",
+  "565": "RETRY_LATER",
+  "566": "RETRY_LATER",
+  "567": "RETRY_LATER",
+  "568": "RETRY_LATER",
+  "569": "RETRY_LATER",
+  "570": "RETRY_LATER",
+  "571": "RETRY_LATER",
+  "572": "RETRY_LATER",
+  "573": "RETRY_LATER",
+  "574": "RETRY_LATER",
+  "575": "RETRY_LATER",
+  "576": "RETRY_LATER",
+  "577": "RETRY_LATER",
+  "578": "RETRY_LATER",
+  "579": "RETRY_LATER",
+  "580": "RETRY_LATER",
+  "581": "RETRY_LATER",
+  "582": "RETRY_LATER",
+  "583": "RETRY_LATER",
+  "584": "RETRY_LATER",
+  "585": "RETRY_LATER",
+  "586": "RETRY_LATER",
+  "587": "RETRY_LATER",
+  "588": "RETRY_LATER",
+  "589": "RETRY_LATER",
+  "590": "RETRY_LATER",
+  "591": "RETRY_LATER",
+  "592": "RETRY_LATER",
+  "593": "RETRY_LATER",
+  "594": "RETRY_LATER",
+  "595": "RETRY_LATER",
+  "596": "RETRY_LATER",
+  "597": "RETRY_LATER",
+  "598": "RETRY_LATER",
+  "599": "RETRY_LATER",
+  "none": "RETRY_LATER"
+ },
+ "backoff_millis": {
+  "0": 60000,
+  "1": 60000,
+  "2": 10000,
+  "3": 10000,
+  "4": 10000,
+  "5": 10000,
+  "6": 10000
+ },
+ "orders": [
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {},
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR",
+    "extra": "ignored",
+    "note": {
+     "a": 1
+    }
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 100,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "100.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 100.0,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "100.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 100.1,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "100.10",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.0,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.01,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "0.01",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.1,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "0.10",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 19.99,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "19.99",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.005,
+    "currency": "INR"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.001,
+    "currency": "INR"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 100,
+    "currency": "JPY"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "100",
+    "currency": "JPY",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 100.5,
+    "currency": "JPY"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.5,
+    "currency": "JPY"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.234,
+    "currency": "KWD"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1.234",
+    "currency": "KWD",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.2345,
+    "currency": "KWD"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.001,
+    "currency": "BHD"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "0.001",
+    "currency": "BHD",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.2345,
+    "currency": "CLF"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1.2345",
+    "currency": "CLF",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1.23456,
+    "currency": "CLF"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 5,
+    "currency": "EUR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "5.00",
+    "currency": "EUR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 5,
+    "currency": "USD"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "5.00",
+    "currency": "USD",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0,
+    "currency": "INR"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0.0,
+    "currency": "INR"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": -0.0,
+    "currency": "INR"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": -1,
+    "currency": "INR"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": -0.01,
+    "currency": "INR"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 999999999999,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "999999999999.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 999999999999.99,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "999999999999.99",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1000000000000,
+    "currency": "INR"
+   },
+   "error": "amount is too large"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1000000000000.0,
+    "currency": "INR"
+   },
+   "error": "amount is too large"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 150000000000.0,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "150000000000.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1e+22,
+    "currency": "INR"
+   },
+   "error": "amount is too large"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 9007199254740993,
+    "currency": "INR"
+   },
+   "error": "amount is too large"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 2147483648,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "2147483648.00",
+    "currency": "INR",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "100",
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": true,
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": false,
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": null,
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": [
+     100
+    ],
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": {
+     "value": 100
+    },
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "currency": "INR"
+   },
+   "error": "amount must be a number"
+  },
+  {
+   "order": {
+    "orderId": "",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": null,
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": 1001,
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A 1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001 ",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A/1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001\n",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "INR",
+    "idempotencyKey": "order-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "order": {
+    "orderId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "\u00c4rger-1",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "a.b_c-D9",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "request": {
+    "orderId": "a.b_c-D9",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "INR",
+    "idempotencyKey": "order-a.b_c-D9"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": null,
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": [
+     "C-1001"
+    ],
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C 1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "amount": 1499.5,
+    "currency": "INR"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": null
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": ""
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "inr"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "INR "
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": " INR"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": 356
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "ZZZ"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "XXX"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "XTS"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "XAU"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "XDR"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "GBP"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "GBP",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "BTC"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "EURO"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "EU"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "ESP"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "HRK"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "HRK",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5,
+    "currency": "VED"
+   },
+   "request": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": "1499.50",
+    "currency": "VED",
+    "idempotencyKey": "order-A-1001"
+   }
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1499.5
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "amount": 5
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "amount": 5,
+    "orderId": "A-1"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "amount": 5,
+    "orderId": "A-1",
+    "customerId": "C-1"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "amount": 0,
+    "orderId": "bad id",
+    "customerId": "bad id",
+    "currency": "ZZZ"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "bad id",
+    "customerId": "bad id",
+    "amount": 0,
+    "currency": "ZZZ"
+   },
+   "error": "orderId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "bad id",
+    "amount": 0,
+    "currency": "ZZZ"
+   },
+   "error": "customerId must be 1 to 64 letters, digits, dots, underscores or hyphens"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0,
+    "currency": "ZZZ"
+   },
+   "error": "currency must be an ISO 4217 currency code"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 0,
+    "currency": "JPY"
+   },
+   "error": "amount must be greater than zero"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1000000000000.001,
+    "currency": "INR"
+   },
+   "error": "amount has more decimals than the currency allows"
+  },
+  {
+   "order": {
+    "orderId": "A-1001",
+    "customerId": "C-1001",
+    "amount": 1000000000000.5,
+    "currency": "JPY"
+   },
+   "error": "amount has more decimals than the currency allows"
+  }
+ ],
+ "currencies": {
+  "ADP": 0,
+  "AED": 2,
+  "AFA": 2,
+  "AFN": 2,
+  "ALL": 2,
+  "AMD": 2,
+  "ANG": 2,
+  "AOA": 2,
+  "ARS": 2,
+  "ATS": 2,
+  "AUD": 2,
+  "AWG": 2,
+  "AYM": 2,
+  "AZM": 2,
+  "AZN": 2,
+  "BAM": 2,
+  "BBD": 2,
+  "BDT": 2,
+  "BEF": 0,
+  "BGL": 2,
+  "BGN": 2,
+  "BHD": 3,
+  "BIF": 0,
+  "BMD": 2,
+  "BND": 2,
+  "BOB": 2,
+  "BOV": 2,
+  "BRL": 2,
+  "BSD": 2,
+  "BTN": 2,
+  "BWP": 2,
+  "BYB": 0,
+  "BYN": 2,
+  "BYR": 0,
+  "BZD": 2,
+  "CAD": 2,
+  "CDF": 2,
+  "CHE": 2,
+  "CHF": 2,
+  "CHW": 2,
+  "CLF": 4,
+  "CLP": 0,
+  "CNY": 2,
+  "COP": 2,
+  "COU": 2,
+  "CRC": 2,
+  "CSD": 2,
+  "CUC": 2,
+  "CUP": 2,
+  "CVE": 2,
+  "CYP": 2,
+  "CZK": 2,
+  "DEM": 2,
+  "DJF": 0,
+  "DKK": 2,
+  "DOP": 2,
+  "DZD": 2,
+  "EEK": 2,
+  "EGP": 2,
+  "ERN": 2,
+  "ESP": 0,
+  "ETB": 2,
+  "EUR": 2,
+  "FIM": 2,
+  "FJD": 2,
+  "FKP": 2,
+  "FRF": 2,
+  "GBP": 2,
+  "GEL": 2,
+  "GHC": 2,
+  "GHS": 2,
+  "GIP": 2,
+  "GMD": 2,
+  "GNF": 0,
+  "GRD": 0,
+  "GTQ": 2,
+  "GWP": 2,
+  "GYD": 2,
+  "HKD": 2,
+  "HNL": 2,
+  "HRK": 2,
+  "HTG": 2,
+  "HUF": 2,
+  "IDR": 2,
+  "IEP": 2,
+  "ILS": 2,
+  "INR": 2,
+  "IQD": 3,
+  "IRR": 2,
+  "ISK": 0,
+  "ITL": 0,
+  "JMD": 2,
+  "JOD": 3,
+  "JPY": 0,
+  "KES": 2,
+  "KGS": 2,
+  "KHR": 2,
+  "KMF": 0,
+  "KPW": 2,
+  "KRW": 0,
+  "KWD": 3,
+  "KYD": 2,
+  "KZT": 2,
+  "LAK": 2,
+  "LBP": 2,
+  "LKR": 2,
+  "LRD": 2,
+  "LSL": 2,
+  "LTL": 2,
+  "LUF": 0,
+  "LVL": 2,
+  "LYD": 3,
+  "MAD": 2,
+  "MDL": 2,
+  "MGA": 2,
+  "MGF": 0,
+  "MKD": 2,
+  "MMK": 2,
+  "MNT": 2,
+  "MOP": 2,
+  "MRO": 2,
+  "MRU": 2,
+  "MTL": 2,
+  "MUR": 2,
+  "MVR": 2,
+  "MWK": 2,
+  "MXN": 2,
+  "MXV": 2,
+  "MYR": 2,
+  "MZM": 2,
+  "MZN": 2,
+  "NAD": 2,
+  "NGN": 2,
+  "NIO": 2,
+  "NLG": 2,
+  "NOK": 2,
+  "NPR": 2,
+  "NZD": 2,
+  "OMR": 3,
+  "PAB": 2,
+  "PEN": 2,
+  "PGK": 2,
+  "PHP": 2,
+  "PKR": 2,
+  "PLN": 2,
+  "PTE": 0,
+  "PYG": 0,
+  "QAR": 2,
+  "ROL": 0,
+  "RON": 2,
+  "RSD": 2,
+  "RUB": 2,
+  "RUR": 2,
+  "RWF": 0,
+  "SAR": 2,
+  "SBD": 2,
+  "SCR": 2,
+  "SDD": 2,
+  "SDG": 2,
+  "SEK": 2,
+  "SGD": 2,
+  "SHP": 2,
+  "SIT": 2,
+  "SKK": 2,
+  "SLE": 2,
+  "SLL": 2,
+  "SOS": 2,
+  "SRD": 2,
+  "SRG": 2,
+  "SSP": 2,
+  "STD": 2,
+  "STN": 2,
+  "SVC": 2,
+  "SYP": 2,
+  "SZL": 2,
+  "THB": 2,
+  "TJS": 2,
+  "TMM": 2,
+  "TMT": 2,
+  "TND": 3,
+  "TOP": 2,
+  "TPE": 0,
+  "TRL": 0,
+  "TRY": 2,
+  "TTD": 2,
+  "TWD": 2,
+  "TZS": 2,
+  "UAH": 2,
+  "UGX": 0,
+  "USD": 2,
+  "USN": 2,
+  "USS": 2,
+  "UYI": 0,
+  "UYU": 2,
+  "UZS": 2,
+  "VEB": 2,
+  "VED": 2,
+  "VEF": 2,
+  "VES": 2,
+  "VND": 0,
+  "VUV": 0,
+  "WST": 2,
+  "XAD": 2,
+  "XAF": 0,
+  "XAG": -1,
+  "XAU": -1,
+  "XBA": -1,
+  "XBB": -1,
+  "XBC": -1,
+  "XBD": -1,
+  "XCD": 2,
+  "XCG": 2,
+  "XDR": -1,
+  "XFO": -1,
+  "XFU": -1,
+  "XOF": 0,
+  "XPD": -1,
+  "XPF": 0,
+  "XPT": -1,
+  "XSU": -1,
+  "XTS": -1,
+  "XUA": -1,
+  "XXX": -1,
+  "YER": 2,
+  "YUM": 2,
+  "ZAR": 2,
+  "ZMK": 2,
+  "ZMW": 2,
+  "ZWD": 2,
+  "ZWG": 2,
+  "ZWL": 2,
+  "ZWN": 2,
+  "ZWR": 2
+ }
+}

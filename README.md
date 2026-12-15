@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 18 (packaging, docs, agreement with the models and the Java workers)
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 19 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes)
 ```
 
 ```bash
@@ -18,6 +18,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To run the Python payment worker of day 19 (`camunda30-process-payment`: retries with back-off, the `PAYMENT_REJECTED` BPMN error, timeouts, same rules as the Java worker), see [the day 19 notes](docs/day19_python_payment_failures.md). It needs a running cluster and the payment stub (`tools/payment_stub.py`); its tests need neither, they run the real SDK and a scripted fake payment API on the loopback interface.
 
 To run the customer verification API of day 18 (`camunda30-api`, FastAPI, on http://127.0.0.1:8000), see [the day 18 notes](docs/day18_fastapi_verification_api.md). Verifying a customer needs no cluster; starting the verification process does.
 
@@ -63,7 +65,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 16 | [Python job workers: customer validation](docs/day16_python_job_worker.md) | done |
 | 17 | [asyncio workers: customer validation and inventory](docs/day17_async_workers.md) | done |
 | 18 | [FastAPI customer verification API](docs/day18_fastapi_verification_api.md) | done |
-| 19 | Python error handling and retries | |
+| 19 | [Python payment failure handling: retries, BPMN errors, timeouts](docs/day19_python_payment_failures.md) | done |
 | 20 | Robust order processing | |
 | 21 | Pytest and Python deployment | |
 | 22 | Call activities and subprocesses | |
