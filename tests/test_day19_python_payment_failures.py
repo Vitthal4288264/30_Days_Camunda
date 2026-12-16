@@ -187,7 +187,7 @@ def test_the_snapshot_is_a_self_contained_project_with_its_models():
     # The files of today are the files of python/, byte for byte.
     for name in ("src/camunda30/payment.py", "src/camunda30/payment_failures.py", "src/camunda30/payment_worker.py",
                  "tests/test_payment.py", "tests/test_payment_client.py", "tests/test_payment_worker.py",
-                 "tests/payment_api_server.py", "tests/java_payment_cases.json", "pyproject.toml", ".env.example"):
+                 "tests/payment_api_server.py", "tests/java_payment_cases.json"):
         assert (SNAPSHOT / name).read_bytes() == (PROJECT / name).read_bytes(), name
     for model in ("day09_customer_validation.bpmn", "day12_payment_failures.bpmn", "day14_order_fulfillment.bpmn"):
         assert (SNAPSHOT / model).read_text(encoding="utf-8") == (Path("bpmn") / model).read_text(encoding="utf-8")

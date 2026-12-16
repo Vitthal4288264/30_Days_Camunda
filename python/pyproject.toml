@@ -1,12 +1,14 @@
 [project]
 name = "camunda30-python"
 version = "0.1.0"
-description = "Python track of 30 Days of Camunda 8.10 (days 15 to 21): connection settings, job workers, an API and payment failure handling"
+description = "Python track of 30 Days of Camunda 8.10 (days 15 to 21): connection settings, job workers, an API, payment failure handling and the order application"
 requires-python = ">=3.10"
 dependencies = [
     # v10 of the SDK tracks Camunda 8.10 (SDK n.y.z -> server 8.n, see docs/day15_python_client.md).
     # Pinned exactly so a new SDK release cannot change the tests underneath you; bump it on purpose.
     "camunda-orchestration-sdk==10.4.6",
+    # The SDK logs through loguru and depends on it; the order application of day 20 imports it to set up its output.
+    "loguru>=0.7",
     # The verification API of day 18. These are the newest releases that still run on Python 3.10, see
     # docs/day18_fastapi_verification_api.md; pydantic 2.11 is where "validate_by_name" appeared.
     "fastapi==0.162.5",
@@ -27,6 +29,7 @@ camunda30-validate-customer = "camunda30.customer_validation_worker:main"
 camunda30-order-workers = "camunda30.order_workers:main"
 camunda30-api = "camunda30.api:main"
 camunda30-process-payment = "camunda30.payment_worker:main"
+camunda30-order-app = "camunda30.order_app:main"
 
 [build-system]
 requires = ["setuptools>=68"]

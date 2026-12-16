@@ -20,3 +20,7 @@ target/
 
 # Local clusters and tooling
 .DS_Store
+
+# Local inventory database of the order application
+*.db
+*.db-journal

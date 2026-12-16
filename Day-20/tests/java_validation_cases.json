@@ -1,0 +1,701 @@
+{
+ "generated_by": "tools/java_validation_cases.py, running java/.../validation/CustomerValidator.java",
+ "countries": [
+  "AD",
+  "AE",
+  "AF",
+  "AG",
+  "AI",
+  "AL",
+  "AM",
+  "AO",
+  "AQ",
+  "AR",
+  "AS",
+  "AT",
+  "AU",
+  "AW",
+  "AX",
+  "AZ",
+  "BA",
+  "BB",
+  "BD",
+  "BE",
+  "BF",
+  "BG",
+  "BH",
+  "BI",
+  "BJ",
+  "BL",
+  "BM",
+  "BN",
+  "BO",
+  "BQ",
+  "BR",
+  "BS",
+  "BT",
+  "BV",
+  "BW",
+  "BY",
+  "BZ",
+  "CA",
+  "CC",
+  "CD",
+  "CF",
+  "CG",
+  "CH",
+  "CI",
+  "CK",
+  "CL",
+  "CM",
+  "CN",
+  "CO",
+  "CR",
+  "CU",
+  "CV",
+  "CW",
+  "CX",
+  "CY",
+  "CZ",
+  "DE",
+  "DJ",
+  "DK",
+  "DM",
+  "DO",
+  "DZ",
+  "EC",
+  "EE",
+  "EG",
+  "EH",
+  "ER",
+  "ES",
+  "ET",
+  "FI",
+  "FJ",
+  "FK",
+  "FM",
+  "FO",
+  "FR",
+  "GA",
+  "GB",
+  "GD",
+  "GE",
+  "GF",
+  "GG",
+  "GH",
+  "GI",
+  "GL",
+  "GM",
+  "GN",
+  "GP",
+  "GQ",
+  "GR",
+  "GS",
+  "GT",
+  "GU",
+  "GW",
+  "GY",
+  "HK",
+  "HM",
+  "HN",
+  "HR",
+  "HT",
+  "HU",
+  "ID",
+  "IE",
+  "IL",
+  "IM",
+  "IN",
+  "IO",
+  "IQ",
+  "IR",
+  "IS",
+  "IT",
+  "JE",
+  "JM",
+  "JO",
+  "JP",
+  "KE",
+  "KG",
+  "KH",
+  "KI",
+  "KM",
+  "KN",
+  "KP",
+  "KR",
+  "KW",
+  "KY",
+  "KZ",
+  "LA",
+  "LB",
+  "LC",
+  "LI",
+  "LK",
+  "LR",
+  "LS",
+  "LT",
+  "LU",
+  "LV",
+  "LY",
+  "MA",
+  "MC",
+  "MD",
+  "ME",
+  "MF",
+  "MG",
+  "MH",
+  "MK",
+  "ML",
+  "MM",
+  "MN",
+  "MO",
+  "MP",
+  "MQ",
+  "MR",
+  "MS",
+  "MT",
+  "MU",
+  "MV",
+  "MW",
+  "MX",
+  "MY",
+  "MZ",
+  "NA",
+  "NC",
+  "NE",
+  "NF",
+  "NG",
+  "NI",
+  "NL",
+  "NO",
+  "NP",
+  "NR",
+  "NU",
+  "NZ",
+  "OM",
+  "PA",
+  "PE",
+  "PF",
+  "PG",
+  "PH",
+  "PK",
+  "PL",
+  "PM",
+  "PN",
+  "PR",
+  "PS",
+  "PT",
+  "PW",
+  "PY",
+  "QA",
+  "RE",
+  "RO",
+  "RS",
+  "RU",
+  "RW",
+  "SA",
+  "SB",
+  "SC",
+  "SD",
+  "SE",
+  "SG",
+  "SH",
+  "SI",
+  "SJ",
+  "SK",
+  "SL",
+  "SM",
+  "SN",
+  "SO",
+  "SR",
+  "SS",
+  "ST",
+  "SV",
+  "SX",
+  "SY",
+  "SZ",
+  "TC",
+  "TD",
+  "TF",
+  "TG",
+  "TH",
+  "TJ",
+  "TK",
+  "TL",
+  "TM",
+  "TN",
+  "TO",
+  "TR",
+  "TT",
+  "TV",
+  "TW",
+  "TZ",
+  "UA",
+  "UG",
+  "UM",
+  "US",
+  "UY",
+  "UZ",
+  "VA",
+  "VC",
+  "VE",
+  "VG",
+  "VI",
+  "VN",
+  "VU",
+  "WF",
+  "WS",
+  "YE",
+  "YT",
+  "ZA",
+  "ZM",
+  "ZW"
+ ],
+ "cases": [
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {},
+   "errors": [
+    "customerId is required",
+    "name is required",
+    "email is required",
+    "country is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "ola",
+    "country": "NO"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IN",
+    "extra": "ignored"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": 1001,
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": [
+    "customerId must be text"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": true,
+    "email": [
+     "a@b.co"
+    ],
+    "country": {
+     "code": "IN"
+    }
+   },
+   "errors": [
+    "name must be text",
+    "email must be text",
+    "country must be text"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": 12.5,
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": [
+    "customerId must be text"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": null,
+    "name": null,
+    "email": null,
+    "country": null
+   },
+   "errors": [
+    "customerId is required",
+    "name is required",
+    "email is required",
+    "country is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "",
+    "name": "   ",
+    "email": "\t\n",
+    "country": " "
+   },
+   "errors": [
+    "customerId is required",
+    "name is required",
+    "email is required",
+    "country is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u2003",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": [
+    "name is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u00a0",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u2007",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u202f",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u0085",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u001c",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": [
+    "name is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "\u3000",
+    "email": "asha.rao@example.com",
+    "country": "IN"
+   },
+   "errors": [
+    "name is required"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b.co",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@@b.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a b@c.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b c.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b..co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@.b.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b.co.",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "@b.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a@b.co\n",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": " a@b.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a\u00a0b@c.co",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a\u2003b@c.co",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a\u000bb@c.co",
+    "country": "IN"
+   },
+   "errors": [
+    "email is not a valid address"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "a\u001cb@c.co",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "\u00e9@ex\u00e4mple.org",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "x+tag@sub.example.co.uk",
+    "country": "IN"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "GB"
+   },
+   "errors": []
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "UK"
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "in"
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "XX"
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "XK"
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IN "
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "IND"
+   },
+   "errors": [
+    "country must be a two-letter ISO 3166 code in upper case"
+   ]
+  },
+  {
+   "customer": {
+    "customerId": "C-1001",
+    "name": "Asha Rao",
+    "email": "asha.rao@example.com",
+    "country": "AQ"
+   },
+   "errors": []
+  }
+ ]
+}

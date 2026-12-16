@@ -5,6 +5,7 @@ that call the settings code.
 """
 
 import os
+import sys
 
 import pytest
 
@@ -19,3 +20,13 @@ def clean_environment(monkeypatch):
     # The stand-in cluster listens on the loopback interface only.
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
     monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
+
+
+@pytest.fixture
+def restore_logging():
+    """For tests that reconfigure loguru (the order application does at its start): back to one output on stderr."""
+    yield
+    from loguru import logger
+
+    logger.remove()
+    logger.add(lambda message: sys.stderr.write(message))  # looks sys.stderr up when it writes
