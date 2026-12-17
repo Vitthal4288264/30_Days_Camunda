@@ -87,7 +87,7 @@ jobs:
       - run: mvn -B -ntp -Pintegration test -Dtest='*ProcessTest' -Dsurefire.failIfNoSpecifiedTests=false
         working-directory: java
 
-  # Days 15 to 20: the Python project under python/ (and its Day-15 to Day-20 snapshots) on the oldest Python it supports and a recent one.
+  # Days 15 to 21: the Python project under python/ (and its Day-15 to Day-21 snapshots) on the oldest Python it supports and a recent one.
   # The tests run the real Camunda Python SDK against a stand-in HTTP server on the loopback interface; there is no
   # Camunda cluster here.
   python-client:
@@ -116,3 +116,87 @@ jobs:
         working-directory: Day-19
       - run: pytest -q
         working-directory: Day-20
+      - run: pytest -q
+        working-directory: Day-21
+
+  # Day 21: does the Python image build, and does the order application behave as a container? No cluster here, so the
+  # workers only retry. The stop must end with exit code 0, which means the drain ran and not a kill.
+  python-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --tag order-app:ci python
+      - name: Check the settings inside the image
+        run: docker run --rm order-app:ci --check-config
+      - name: Start it with no cluster
+        run: docker run --detach --name app --env INVENTORY_DB=/data/stock.db order-app:ci
+      - name: Check that it keeps running as user 10001, as process 1, with its database
+        run: |
+          sleep 10
+          test "$(docker inspect --format '{{.State.Running}}' app)" = "true"
+          test "$(docker exec app id -u)" = "10001"
+          docker exec app cat /proc/1/cmdline | tr '\0' ' ' | grep -q camunda30-order-app
+          docker exec app test -f /data/stock.db
+          docker logs app 2>&1 | grep -q "Error polling"
+      - name: Stop it and check that it ended on its own with code 0
+        run: |
+          docker stop --time 30 app
+          code="$(docker inspect --format '{{.State.ExitCode}}' app)"
+          echo "exit code $code"
+          test "$code" = "0"
+          docker logs app 2>&1 | grep -q "order application stopped"
+      - name: Show the log
+        if: always()
+        run: docker logs app || true
+
+  # Day 21: the deployed application on a real engine. A throwaway single-node Camunda, started with the Docker Compose
+  # quickstart of the 8.10 docs, next to the image and the payment stub of python/compose.yaml.
+  python-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e "python[dev]"
+      - name: Download the Camunda Docker Compose quickstart
+        run: |
+          curl -fsSL --retry 3 -o camunda.zip https://github.com/camunda/camunda-distributions/releases/download/docker-compose-8.10/docker-compose-8.10.zip
+          unzip -q camunda.zip -d "$RUNNER_TEMP/camunda"
+          echo "CAMUNDA_DIR=$(dirname "$(find "$RUNNER_TEMP/camunda" -name docker-compose.yaml -print -quit)")" >> "$GITHUB_ENV"
+      - name: Start the orchestration cluster
+        run: |
+          cd "$CAMUNDA_DIR"
+          # The archive is replaced with every patch release; the engine version is pinned here.
+          CAMUNDA_VERSION=8.10.13 docker compose up --detach orchestration
+      - name: Wait until it answers
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:9600/actuator/health/status && curl -fsS http://localhost:8080/v2/topology; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "no answer within 180 seconds"
+          exit 1
+      - name: Deploy the Python order application
+        run: docker compose --file python/compose.yaml up --detach --build
+      - name: Run the integration tests, none of them skipped
+        shell: bash
+        working-directory: python
+        run: |
+          INTEGRATION_CAMUNDA_ADDRESS=http://localhost:8080 pytest -m integration -v -rs | tee result.txt
+          if grep -q SKIPPED result.txt; then exit 1; fi
+      - name: Stop the application and check that it ended with code 0
+        run: |
+          container="$(docker compose --file python/compose.yaml ps --quiet order-app)"
+          docker compose --file python/compose.yaml stop order-app
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0"
+      - name: Show the logs
+        if: always()
+        run: |
+          docker compose --file python/compose.yaml logs || true
+          cd "$CAMUNDA_DIR" && docker compose logs --tail 100 orchestration || true

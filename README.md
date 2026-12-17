@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 20 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes)
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9 and 11 to 14, the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
 ```
 
 ```bash
@@ -18,6 +18,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To build the Python application as a container and test it on a throwaway Camunda (the image, the compose file, the mocked and the opt-in engine tests), see [the day 21 notes](docs/day21_python_testing_and_deployment.md). The `python-docker` and `python-integration` jobs of GitHub Actions run them.
 
 To run all three order workers in one Python program (`camunda30-order-app`, day 20: limits and secrets from the environment, job logs as text or JSON, an inventory that survives a restart, running jobs finish on SIGTERM), see [the day 20 notes](docs/day20_robust_order_processing.md). It needs a running cluster and the payment stub; its tests need neither.
 
@@ -69,7 +71,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 18 | [FastAPI customer verification API](docs/day18_fastapi_verification_api.md) | done |
 | 19 | [Python payment failure handling: retries, BPMN errors, timeouts](docs/day19_python_payment_failures.md) | done |
 | 20 | [Robust order processing: concurrency, idempotency, logging, configuration and secrets](docs/day20_robust_order_processing.md) | done |
-| 21 | Pytest and Python deployment | |
+| 21 | [Pytest, mocking, integration tests and Python deployment](docs/day21_python_testing_and_deployment.md) | done |
 | 22 | Call activities and subprocesses | |
 | 23 | Multi-instance: 100 verifications | |
 | 24 | Message correlation: payment confirmation | |

@@ -1,0 +1,53 @@
+# Day 21: the Python order application and the made-up payment API as containers, NEXT TO a Camunda 8.10 cluster.
+#
+# This file does not start Camunda. Start the Docker Compose quickstart of the 8.10 docs first (it creates the
+# network "camunda" and the service "orchestration"), then this file:
+#
+#   docker compose --file compose.yaml up --detach --build
+#
+# The "python-integration" job in .github/workflows/ci.yml does exactly that. See
+# docs/day21_python_testing_and_deployment.md for the steps and for deploying the process model.
+name: camunda30-python
+
+services:
+  payment-stub:
+    image: python:3.13-slim
+    # One file of the standard library, mounted read-only. Not a payment system.
+    volumes:
+      - ./tests/payment_stub.py:/app/payment_stub.py:ro
+    command: ["python", "/app/payment_stub.py", "--host", "0.0.0.0", "--port", "8089"]
+    user: "10001:10001"
+    read_only: true
+    # No "ports": only the containers of this file need the stub.
+    restart: on-failure
+
+  order-app:
+    build: .
+    depends_on:
+      - payment-stub
+    environment:
+      CAMUNDA_REST_ADDRESS: http://orchestration:8080
+      PAYMENT_API_BASE_URL: http://payment-stub:8089
+      INVENTORY_SEED: BOLT-10=100,NUT-20=100,WASHER-30=50
+      INVENTORY_DB: /data/stock.db
+      ORDER_APP_LOG_FORMAT: json
+      # The quickstart's API needs no credentials. For a cluster that does, add the variables of .env.example, and
+      # mount a password or client secret as a file (CAMUNDA_BASIC_AUTH_PASSWORD_FILE, CAMUNDA_CLIENT_SECRET_FILE)
+      # instead of writing it here.
+    volumes:
+      - stock:/data
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Longer than ORDER_APP_DRAIN_SECONDS (15), so that running jobs can finish before Docker kills the process.
+    stop_grace_period: 30s
+    restart: on-failure
+
+volumes:
+  stock:
+
+networks:
+  default:
+    name: camunda
+    external: true

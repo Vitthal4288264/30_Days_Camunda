@@ -41,3 +41,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
+markers = [
+    "integration: needs a Camunda 8.10 cluster and the running order application; skipped unless INTEGRATION_CAMUNDA_ADDRESS is set",
+]

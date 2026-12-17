@@ -90,7 +90,7 @@ def test_the_snapshot_is_a_self_contained_project_with_its_models():
     today = ("src/camunda30/order_app.py", "src/camunda30/app_settings.py", "src/camunda30/secret_files.py",
              "src/camunda30/logs.py", "src/camunda30/inventory_store.py", "tests/conftest.py", "tests/test_order_app.py",
              "tests/test_app_settings.py", "tests/test_secret_files.py", "tests/test_logs.py",
-             "tests/test_inventory_store.py", "pyproject.toml", ".env.example")
+             "tests/test_inventory_store.py")
     carried = ("src/camunda30/__init__.py", "src/camunda30/api.py", "src/camunda30/config.py",
                "src/camunda30/client_factory.py", "src/camunda30/connection_check.py",
                "src/camunda30/customer_validation.py", "src/camunda30/customer_validation_worker.py",
@@ -104,7 +104,10 @@ def test_the_snapshot_is_a_self_contained_project_with_its_models():
                "tests/test_payment_client.py", "tests/test_payment_worker.py")
     for name in ("README.md",) + today + carried:
         assert (SNAPSHOT / name).is_file(), name
-    # The files of today are the files of python/, byte for byte.
+    # pyproject.toml and .env.example grew on day 21, so python/ is no longer compared with them.
+    for name in ("pyproject.toml", ".env.example"):
+        assert (SNAPSHOT / name).is_file(), name
+    # The files of that day are still the files of python/, byte for byte.
     for name in today:
         assert (SNAPSHOT / name).read_bytes() == (PROJECT / name).read_bytes(), name
     for model in ("day09_customer_validation.bpmn", "day12_payment_failures.bpmn", "day14_order_fulfillment.bpmn"):

@@ -1,0 +1,15 @@
+# Keep the build context small and keep secrets and local data out of the image.
+**/__pycache__/
+**/*.pyc
+**/*.egg-info/
+.venv/
+.pytest_cache/
+tests/
+*.db
+*.db-journal
+secrets/
+
+# Credentials. The template stays, it holds no values.
+.env
+.env.*
+!.env.example
