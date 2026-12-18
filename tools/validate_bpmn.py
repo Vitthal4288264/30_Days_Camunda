@@ -57,6 +57,12 @@ def _check_scope(scope: ET.Element, where: str, problems: list[str]) -> None:
         incoming[target] += 1
     for node_id, el in nodes.items():
         kind = _local(el.tag)
+        if _is_event_subprocess(el):
+            # Triggered by its start event, never by a flow: no sequence flow may touch it.
+            if incoming[node_id] or outgoing[node_id]:
+                problems.append(f"{where}: event subprocess '{node_id}' must not have sequence flows")
+            _check_scope(el, f"{where}/{node_id}", problems)
+            continue
         if el.get("isForCompensation") == "true":
             continue  # compensation handlers are wired by association, not flows
         if kind not in ("startEvent", "boundaryEvent") and not incoming[node_id]:
@@ -75,7 +81,19 @@ def _check_scope(scope: ET.Element, where: str, problems: list[str]) -> None:
         if kind == "eventBasedGateway":
             _check_event_based_gateway(el, nodes, flows, where, problems)
         if kind == "subProcess":
+            _check_embedded_subprocess_start(el, f"{where}/{node_id}", problems)
             _check_scope(el, f"{where}/{node_id}", problems)
+
+
+def _is_event_subprocess(el: ET.Element) -> bool:
+    return _local(el.tag) == "subProcess" and el.get("triggeredByEvent") == "true"
+
+
+def _check_embedded_subprocess_start(subprocess: ET.Element, where: str, problems: list[str]) -> None:
+    """8.10 embedded subprocess page: exactly one none start event, other start events are not allowed."""
+    starts = [c for c in subprocess if _local(c.tag) == "startEvent"]
+    if len(starts) != 1 or any(_has_child(s, *EVENT_DEFINITIONS) for s in starts):
+        problems.append(f"{where}: an embedded subprocess needs exactly one none start event")
 
 
 def _has_child(el: ET.Element, *names: str) -> bool:
@@ -115,10 +133,17 @@ def _check_event_based_gateway(
 
 
 def _check_messages(root: ET.Element, problems: list[str]) -> None:
-    """Message catch events need a message with a name and a correlationKey (8.10 message events page)."""
+    """Message catch events need a message with a name and a correlationKey (8.10 message events page).
+
+    The page only exempts messages that are used by message start events of a process. The start event of an event
+    subprocess is no such start event: it waits inside a running instance, so it is held to the same rule. That is
+    my reading, not a sentence from the page.
+    """
     messages = {el.get("id"): el for el in root if _local(el.tag) == "message"}
+    parents = {child: parent for parent in root.iter() for child in parent}
     for event in root.iter():
-        if _local(event.tag) not in ("intermediateCatchEvent", "boundaryEvent", "receiveTask"):
+        starts_event_subprocess = _local(event.tag) == "startEvent" and _is_event_subprocess(parents.get(event, event))
+        if _local(event.tag) not in ("intermediateCatchEvent", "boundaryEvent", "receiveTask") and not starts_event_subprocess:
             continue
         refs = [d.get("messageRef") for d in event if _local(d.tag) == "messageEventDefinition"]
         if _local(event.tag) == "receiveTask":
@@ -246,6 +271,75 @@ def _check_event_references(root: ET.Element, problems: list[str]) -> None:
             problems.append(f"{target_kind} '{ref}' used by '{owner_id}' has no {field}")
 
 
+EVENT_SUBPROCESS_STARTS = {
+    "timerEventDefinition", "messageEventDefinition", "errorEventDefinition", "signalEventDefinition",
+    "escalationEventDefinition",
+}
+BINDING_TYPES = {"latest", "deployment", "versionTag"}
+
+
+def _check_event_subprocesses(root: ET.Element, problems: list[str]) -> None:
+    """8.10 event subprocess and error pages.
+
+    An event subprocess has exactly one start event, a timer, message, error, signal or escalation event. An error
+    event subprocess must be interrupting, and a scope may not hold two error (or escalation) catch events with the
+    same code or two catch-alls. I do not apply the boundary rule "an interrupting timer cannot be a cycle": the
+    event subprocess page does not state it, and its only timer example is an interrupting duration.
+    """
+    parents = {child: parent for parent in root.iter() for child in parent}
+    by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
+    seen: dict[tuple[int, str], set[str | None]] = {}
+    for sub in (el for el in root.iter() if _is_event_subprocess(el)):
+        sub_id = sub.get("id")
+        starts = [c for c in sub if _local(c.tag) == "startEvent"]
+        if len(starts) != 1:
+            problems.append(f"event subprocess '{sub_id}' needs exactly one start event")
+            continue
+        start = starts[0]
+        definitions = [c for c in start if _local(c.tag) in EVENT_DEFINITIONS]
+        if len(definitions) != 1 or _local(definitions[0].tag) not in EVENT_SUBPROCESS_STARTS:
+            problems.append(
+                f"the start event '{start.get('id')}' of event subprocess '{sub_id}' must be a timer, message, "
+                "error, signal or escalation event"
+            )
+            continue
+        definition, kind = definitions[0], _local(definitions[0].tag)
+        if kind == "errorEventDefinition" and start.get("isInterrupting") == "false":
+            problems.append(f"error event subprocess '{sub_id}' must be interrupting (isInterrupting is not false)")
+        if kind == "timerEventDefinition":
+            _check_timer(definition, start.get("id"), False, problems)
+        if kind in ("errorEventDefinition", "escalationEventDefinition"):
+            ref_attr, code_attr = ("errorRef", "errorCode") if kind == "errorEventDefinition" else ("escalationRef", "escalationCode")
+            target = by_id.get(definition.get(ref_attr))
+            code = target.get(code_attr) if target is not None else None
+            held = seen.setdefault((id(parents.get(sub)), kind), set())
+            if code in held:
+                what = f"code '{code}'" if code else "a catch-all"
+                problems.append(f"scope of event subprocess '{sub_id}' has two {kind[:-15]} event subprocesses for {what}")
+            held.add(code)
+
+
+def _check_call_activities(root: ET.Element, problems: list[str]) -> None:
+    """8.10 call activity page: a zeebe:calledElement with a processId, an optional known bindingType (a versionTag
+    binding also needs its versionTag) and true or false propagation flags."""
+    for call in (el for el in root.iter() if _local(el.tag) == "callActivity"):
+        call_id = call.get("id")
+        called = next((e for e in call.iter() if _local(e.tag) == "calledElement"), None)
+        if called is None:
+            problems.append(f"callActivity '{call_id}' has no zeebe:calledElement")
+            continue
+        if not (called.get("processId") or "").strip():
+            problems.append(f"callActivity '{call_id}' has a zeebe:calledElement without a processId")
+        binding = called.get("bindingType")
+        if binding is not None and binding not in BINDING_TYPES:
+            problems.append(f"callActivity '{call_id}' has an unknown bindingType '{binding}'")
+        if binding == "versionTag" and not (called.get("versionTag") or "").strip():
+            problems.append(f"callActivity '{call_id}' uses bindingType versionTag without a versionTag")
+        for attribute in ("propagateAllChildVariables", "propagateAllParentVariables"):
+            if called.get(attribute) not in (None, "true", "false"):
+                problems.append(f"callActivity '{call_id}' has {attribute}='{called.get(attribute)}', not true or false")
+
+
 VARIABLE_NAME = re.compile(r"^[^\W\d]\w*$")
 
 
@@ -313,8 +407,23 @@ def validate_bpmn(source: str) -> list[str]:
     _check_messages(root, problems)
     _check_boundary_events(root, problems)
     _check_event_references(root, problems)
+    _check_event_subprocesses(root, problems)
+    _check_call_activities(root, problems)
     _check_expressions_and_mappings(root, problems)
     return problems
+
+
+def process_ids(source: str) -> list[str]:
+    """The ids of the processes a model defines, which is what a call activity's processId refers to."""
+    root = ET.fromstring(source)
+    return [el.get("id") for el in root if _local(el.tag) == "process"]
+
+
+def called_process_ids(source: str) -> list[str]:
+    """The static processIds the call activities of a model call. Expressions (starting with =) are left out."""
+    root = ET.fromstring(source)
+    called = (el.get("processId") or "" for el in root.iter() if _local(el.tag) == "calledElement")
+    return [pid for pid in called if pid and not pid.startswith("=")]
 
 
 def default_files(root: Path = Path(".")) -> list[Path]:
@@ -324,9 +433,22 @@ def default_files(root: Path = Path(".")) -> list[Path]:
 
 def main(argv: list[str]) -> int:
     files = [Path(a) for a in argv] or default_files()
+    known: set[str] = set()  # every process id the repo defines, for the call activity targets
+    for path in set(files) | set(default_files()):
+        try:
+            known.update(process_ids(path.read_text(encoding="utf-8")))
+        except ET.ParseError:
+            pass  # reported below for the files that were asked for
     failed = False
     for path in files:
-        problems = validate_bpmn(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        problems = validate_bpmn(source)
+        if not problems:
+            problems += [
+                f"a call activity calls process '{pid}', which no model in the repo defines"
+                for pid in called_process_ids(source)
+                if pid not in known
+            ]
         print(f"{'FAIL' if problems else 'OK  '} {path}")
         for problem in problems:
             print(f"     - {problem}")
