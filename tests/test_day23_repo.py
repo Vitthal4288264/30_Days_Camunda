@@ -78,8 +78,16 @@ def test_snapshot_pictures_are_the_cumulative_pictures(name):
     assert (SNAPSHOT / "diagrams" / name).read_bytes() == Path("docs/diagrams", name).read_bytes()
 
 
-def test_snapshot_notes_and_tools_are_the_cumulative_ones():
-    assert (SNAPSHOT / DOC.name).read_bytes() == DOC.read_bytes()
+def test_the_notes_live_once_in_docs_and_the_snapshot_readme_links_to_them():
+    """Fewer documents: the snapshot holds a short README that points at docs/, not a second copy of the notes."""
+    assert not (SNAPSHOT / DOC.name).exists()
+    readme = (SNAPSHOT / "README.md").read_text(encoding="utf-8")
+    assert f"../docs/{DOC.name}" in readme
+    for target in re.findall(r"\]\(([^)#]+)\)", readme):
+        assert (SNAPSHOT / target).exists(), target
+
+
+def test_snapshot_tools_are_the_cumulative_ones():
     for name in ("validate_bpmn.py", "feel_subset.py", "generate_verification_batch.py"):
         assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes(), name
     assert (SNAPSHOT / "customer_validation.py").read_bytes() == Path("python/src/camunda30/customer_validation.py").read_bytes()

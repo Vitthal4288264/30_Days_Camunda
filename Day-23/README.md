@@ -2,7 +2,7 @@
 
 Snapshot of the day 23 work. The cumulative copies live in `bpmn/`, `docs/`, `docs/diagrams/`, `tools/` and `tests/`. The two models are new (`batch-customer-verification`, `batch-verification-fail-fast`) and share only a job type with the day 9 model (`validate-customer`), which is copied in unchanged so the folder stands alone and its tests can read the contract. The BPMN validator, the FEEL stand-in and the day 16 Python customer rules are copied from `tools/` and `python/src/camunda30/` because the tests use them. The day 23 changes to the validator and the stand-in are described below.
 
-Full notes, including what was and was not verified: [day23_multi_instance_batch.md](day23_multi_instance_batch.md).
+Full notes, including what was and was not verified, live once, in [docs/day23_multi_instance_batch.md](../docs/day23_multi_instance_batch.md); this folder holds no second copy.
 
 ## What was built
 
