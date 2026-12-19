@@ -1,0 +1,55 @@
+{
+  "batchId": "BATCH-0023-100",
+  "requestCount": 100,
+  "validCount": 85,
+  "rejectedCount": 15,
+  "rejected": {
+    "REQ-0003": [
+      "email is required"
+    ],
+    "REQ-0011": [
+      "email is not a valid address"
+    ],
+    "REQ-0017": [
+      "name is required"
+    ],
+    "REQ-0025": [
+      "country must be a two-letter ISO 3166 code in upper case"
+    ],
+    "REQ-0035": [
+      "email is required",
+      "country is required"
+    ],
+    "REQ-0038": [
+      "country must be a two-letter ISO 3166 code in upper case"
+    ],
+    "REQ-0040": [
+      "customerId must be text"
+    ],
+    "REQ-0046": [
+      "email is required"
+    ],
+    "REQ-0049": [
+      "email is not a valid address"
+    ],
+    "REQ-0055": [
+      "name is required"
+    ],
+    "REQ-0057": [
+      "country must be a two-letter ISO 3166 code in upper case"
+    ],
+    "REQ-0068": [
+      "email is required",
+      "country is required"
+    ],
+    "REQ-0076": [
+      "country must be a two-letter ISO 3166 code in upper case"
+    ],
+    "REQ-0093": [
+      "customerId must be text"
+    ],
+    "REQ-0100": [
+      "email is required"
+    ]
+  }
+}

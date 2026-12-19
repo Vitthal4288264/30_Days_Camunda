@@ -153,7 +153,7 @@ def test_arithmetic_and_string_concatenation():
 
 
 @pytest.mark.parametrize("expression", [
-    "= [1, 2, 3]", "= for x in [1] return x", "= some x in [1] satisfies x > 0", "= {a: 1}",
+    "= for x in [1] return x", "= some x in [1] satisfies x > 0", "= [1, 2, 3][item > 1][2]x",
     "= x between 1 and 2", "= x in (1, 2)", "= 5 instance of function", "= if true then 1",
     "= not()", "= (1", "= 1 2", "= ?",
 ])
@@ -272,3 +272,59 @@ def test_set_path_creates_contexts_and_replaces_non_contexts():
     target = {"a": 1}
     set_path(target, "a.b", 2)
     assert target == {"a": {"b": 2}}
+
+
+# ---- day 23: lists, contexts, filters and count ---------------------------------------------------
+
+
+def test_list_and_context_literals():
+    assert evaluate("= [1, 2, 3]") == [1, 2, 3]
+    assert evaluate("= []") == []
+    assert evaluate("= {a: 1, b: x}", {"x": "y"}) == {"a": 1, "b": "y"}
+    assert evaluate('= {"a b": 1}') == {"a b": 1}
+    assert evaluate("= {}") == {}
+    assert evaluate("= {nested: {d: 3}}") == {"nested": {"d": 3}}
+
+
+def test_a_context_entry_may_read_the_entries_before_it():
+    assert evaluate("= {a: 2, b: a + 1}") == {"a": 2, "b": 3}
+
+
+def test_filter_assigns_each_element_to_item():
+    assert evaluate("= [1, 2, 3, 4][item > 2]") == [3, 4]
+    assert evaluate("= [1, 2, 3, 4][item > 10]") == []
+
+
+def test_filter_lets_a_context_element_be_read_by_key_as_well_as_through_item():
+    rows = {"rows": [{"valid": True, "n": 1}, {"valid": False, "n": 2}, {"valid": False, "n": 3}]}
+    assert evaluate("= rows[valid = false]", rows) == [{"valid": False, "n": 2}, {"valid": False, "n": 3}]
+    assert evaluate("= rows[item.n >= 2]", rows) == [{"valid": False, "n": 2}, {"valid": False, "n": 3}]
+    assert evaluate("= rows[valid = false][1].n", rows) == 2
+
+
+def test_a_filter_keeps_only_elements_where_the_condition_is_true():
+    # null (a missing key, a null element) is not true, so the element is left out
+    assert evaluate("= rows[item.valid = true]", {"rows": [{"valid": True}, None, {"x": 1}]}) == [{"valid": True}]
+    assert evaluate("= rows[item.valid != true]", {"rows": [{"valid": True}, None, {"x": 1}]}) == [None, {"x": 1}]
+
+
+def test_a_literal_index_counts_from_one_and_from_the_end_when_negative():
+    assert evaluate("= [10, 20, 30][1]") == 10
+    assert evaluate("= [10, 20, 30][-1]") == 30
+    assert evaluate("= [10, 20, 30][4]") is None
+    assert evaluate("= [10, 20, 30][0]") is None
+
+
+def test_a_filter_on_null_is_null_and_on_something_that_is_not_a_list_is_outside_the_slice():
+    assert evaluate("= missing[item > 1]") is None
+    with pytest.raises(FeelSubsetError):
+        evaluate("= x[item > 1]", {"x": 5})
+
+
+def test_count_of_a_list():
+    assert evaluate("= count([1, 2, 3])") == 3
+    assert evaluate("= count([])") == 0
+    assert evaluate("= count(rows[item > 1])", {"rows": [1, 2, 3]}) == 2
+    assert evaluate("= count(rows) = 0", {"rows": []}) is True
+    assert evaluate("= count(missing)") is None
+    assert evaluate("= count(5)") is None

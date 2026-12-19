@@ -541,15 +541,24 @@ def test_day_7_snapshot_matches_the_cumulative_files():
         (PREVIEW, snapshot / "diagrams" / PREVIEW.name),
         (Path(".env.example"), snapshot / ".env.example"),
     ]
-    pairs += [(Path("tools") / n, snapshot / n) for n in ("camunda_ops.py", "feel_subset.py")]
-    pairs += [(Path("tests") / n, snapshot / "tests" / n) for n in ("test_camunda_ops.py", "test_feel_subset.py")]
+    pairs += [(Path("tools") / n, snapshot / n) for n in ("camunda_ops.py",)]
+    pairs += [(Path("tests") / n, snapshot / "tests" / n) for n in ("test_camunda_ops.py",)]
     for original, copy in pairs:
         assert copy.read_bytes() == original.read_bytes(), copy
     assert (snapshot / "README.md").is_file() and (snapshot / "pytest.ini").is_file()
 
 
+def test_day_7_snapshot_keeps_its_own_feel_stand_in_and_it_still_agrees():
+    """Same as day 6: the stand-in grew on day 23, so the snapshot keeps the copy it had."""
+    from snapshot_helpers import assert_old_stand_in_still_agrees
+
+    snapshot = Path("Day-7")
+    assert_old_stand_in_still_agrees(snapshot)
+    assert "from feel_subset import" in (snapshot / "tests" / "test_feel_subset.py").read_text(encoding="utf-8")
+
+
 def test_day_7_snapshot_keeps_its_own_validator_and_it_still_agrees_on_the_day_7_model():
-    """The validator grew after day 7 (day 22 added call activity and subprocess rules), so the snapshot's copy is no
+    """The validator grew after day 7 (day 22 added call activity and subprocess rules, day 23 multi-instance rules), so the snapshot's copy is no
     longer byte-identical to tools/validate_bpmn.py. A snapshot is the work as of its day: what must hold is that the
     old copy still runs and gives the same verdict on the day 7 model as the current one."""
     import importlib.util

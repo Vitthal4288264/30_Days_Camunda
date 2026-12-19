@@ -15,6 +15,12 @@ Semantics encoded here, each taken from a docs page:
 
 Two helpers model variable scopes and mappings from the Variables page: Scope.propagate, apply_input_mappings and
 complete_job.
+
+Day 23 added the pieces a batch needs, from the 8.10 data types, list expressions and list functions pages: list
+literals `[1, 2]`, context literals `{a: 1}`, a filter `list[condition]` that assigns each element to `item` (and
+lets a context element's keys be read by name), a literal index `list[1]` (the first element; a negative index counts
+from the end), and `count(list)`. A filter on null is null; a filter on anything else that is not a list is outside the
+slice. Older snapshot folders keep the copy of this file they had on their day.
 """
 
 from __future__ import annotations
@@ -35,7 +41,7 @@ _TOKEN = re.compile(
   | (?P<string>"(?:[^"\\]|\\.)*")
   | (?P<quoted>`[^`]+`)
   | (?P<word>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<op><=|>=|!=|[=<>+\-*/(),.])
+  | (?P<op><=|>=|!=|[=<>+\-*/(),.\[\]{}:])
     """,
     re.VERBOSE,
 )
@@ -176,8 +182,12 @@ class _Parser:
 
     def postfix(self):
         node = self.primary()
-        while self.at("op", "."):
-            self.take()
+        while self.at("op", ".") or self.at("op", "["):
+            if self.take() == ("op", "["):
+                condition = self.expression()
+                self.expect("op", "]")
+                node = ("filter", node, condition)
+                continue
             kind, name = self.take()
             if kind not in ("word", "name"):
                 raise FeelSubsetError(f"expected a name after '.' in {self.text!r}")
@@ -194,6 +204,26 @@ class _Parser:
             node = self.expression()
             self.expect("op", ")")
             return node
+        if (kind, value) == ("op", "["):
+            items = []
+            while not self.at("op", "]"):
+                items.append(self.expression())
+                if not self.at("op", "]"):
+                    self.expect("op", ",")
+            self.take()
+            return ("list", items)
+        if (kind, value) == ("op", "{"):
+            entries = []
+            while not self.at("op", "}"):
+                key_kind, key = self.take()
+                if key_kind not in ("word", "name", "string"):
+                    raise FeelSubsetError(f"expected a key in a context in {self.text!r}")
+                self.expect("op", ":")
+                entries.append((key, self.expression()))
+                if not self.at("op", "}"):
+                    self.expect("op", ",")
+            self.take()
+            return ("context", entries)
         if kind == "word":
             if value in ("true", "false"):
                 return ("lit", value == "true")
@@ -215,7 +245,7 @@ class _Parser:
         raise FeelSubsetError(f"unexpected {value!r} in {self.text!r}")
 
 
-_FUNCTIONS = {"not": 1, "is defined": 1, "get or else": 2}
+_FUNCTIONS = {"not": 1, "is defined": 1, "get or else": 2, "count": 1}
 _TYPES = {"number", "string", "boolean", "list", "context", "Any"}
 
 
@@ -274,6 +304,29 @@ def _eval(node, variables: dict[str, Any]) -> Any:
     if kind == "path":
         base = _eval(node[1], variables)
         return base.get(node[2]) if isinstance(base, dict) else None
+    if kind == "list":
+        return [_eval(item, variables) for item in node[1]]
+    if kind == "context":
+        entries: dict[str, Any] = {}
+        for key, value in node[1]:  # an entry may read the entries before it
+            entries[key] = _eval(value, {**variables, **entries})
+        return entries
+    if kind == "filter":
+        base = _eval(node[1], variables)
+        if base is None:
+            return None
+        if not isinstance(base, list):
+            raise FeelSubsetError("a filter on something that is not a list is outside this stand-in")
+        condition = node[2]
+        if condition[0] == "arith" and condition[1:3] == ("-", ("lit", 0)) and condition[3][0] == "lit":
+            condition = ("lit", -condition[3][1])  # the parser reads -1 as 0 - 1
+        if condition[0] == "lit" and _kind(condition[1]) == "number":  # list[1]: an index, counted from 1
+            index = int(condition[1])
+            return base[index - 1 if index > 0 else index] if 0 < abs(index) <= len(base) else None
+        return [
+            element for element in base
+            if _eval(condition, {**variables, **(element if isinstance(element, dict) else {}), "item": element}) is True
+        ]
     if kind == "cmp":
         return _compare(node[1], _eval(node[2], variables), _eval(node[3], variables))
     if kind == "arith":
@@ -294,6 +347,8 @@ def _eval(node, variables: dict[str, Any]) -> Any:
         return None if _truth(args[0]) is None else not args[0]
     if node[1] == "is defined":
         return args[0] is not None
+    if node[1] == "count":
+        return len(args[0]) if isinstance(args[0], list) else None
     return args[0] if args[0] is not None else args[1]  # get or else
 
 

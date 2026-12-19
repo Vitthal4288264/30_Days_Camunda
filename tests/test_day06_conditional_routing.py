@@ -418,9 +418,17 @@ def test_day_6_snapshot_matches_the_cumulative_files():
         (DOC, snapshot / DOC.name),
         (NOTES, snapshot / NOTES.name),
         (PREVIEW, snapshot / "diagrams" / PREVIEW.name),
-        (Path("tools/feel_subset.py"), snapshot / "feel_subset.py"),
-        (Path("tests/test_feel_subset.py"), snapshot / "tests" / "test_feel_subset.py"),
     ]
     for original, copy in pairs:
         assert copy.read_bytes() == original.read_bytes(), copy
     assert (snapshot / "README.md").is_file()
+
+
+def test_day_6_snapshot_keeps_its_own_feel_stand_in_and_it_still_agrees():
+    """The stand-in grew on day 23 (lists, contexts, filters, count), so the snapshot's copy and test file are no
+    longer byte-identical to tools/ and tests/. The old copy must still load and answer the day 6 slice the same way."""
+    from snapshot_helpers import assert_old_stand_in_still_agrees
+
+    snapshot = Path("Day-6")
+    assert_old_stand_in_still_agrees(snapshot)
+    assert "from feel_subset import" in (snapshot / "tests" / "test_feel_subset.py").read_text(encoding="utf-8")

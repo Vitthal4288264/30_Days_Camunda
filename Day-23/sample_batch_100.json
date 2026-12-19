@@ -1,0 +1,900 @@
+{
+  "batchId": "BATCH-0023-100",
+  "requests": [
+    {
+      "requestId": "REQ-0001",
+      "customer": {
+        "customerId": "C-1001",
+        "name": "Mateo Novak",
+        "email": "mateo.novak.1001@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0002",
+      "customer": {
+        "customerId": "C-1002",
+        "name": "Asha Silva",
+        "email": "asha.silva.1002@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0003",
+      "customer": {
+        "customerId": "C-1003",
+        "name": "Neel Rao",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0004",
+      "customer": {
+        "customerId": "C-1004",
+        "name": "Asha Haas",
+        "email": "asha.haas.1004@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0005",
+      "customer": {
+        "customerId": "C-1005",
+        "name": "Sofia Shah",
+        "email": "sofia.shah.1005@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0006",
+      "customer": {
+        "customerId": "C-1006",
+        "name": "Karan Costa",
+        "email": "karan.costa.1006@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0007",
+      "customer": {
+        "customerId": "C-1007",
+        "name": "Jonas Mehta",
+        "email": "jonas.mehta.1007@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0008",
+      "customer": {
+        "customerId": "C-1008",
+        "name": "Isha Lund",
+        "email": "isha.lund.1008@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0009",
+      "customer": {
+        "customerId": "C-1009",
+        "name": "Jonas Iyer",
+        "email": "jonas.iyer.1009@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0010",
+      "customer": {
+        "customerId": "C-1010",
+        "name": "Meera Costa",
+        "email": "meera.costa.1010@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0011",
+      "customer": {
+        "customerId": "C-1011",
+        "name": "Jonas Novak",
+        "email": "jonas-at-example.com",
+        "country": "NL"
+      }
+    },
+    {
+      "requestId": "REQ-0012",
+      "customer": {
+        "customerId": "C-1012",
+        "name": "Meera Shah",
+        "email": "meera.shah.1012@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0013",
+      "customer": {
+        "customerId": "C-1013",
+        "name": "Neel Lund",
+        "email": "neel.lund.1013@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0014",
+      "customer": {
+        "customerId": "C-1014",
+        "name": "Karan Haas",
+        "email": "karan.haas.1014@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0015",
+      "customer": {
+        "customerId": "C-1015",
+        "name": "Ravi Iyer",
+        "email": "ravi.iyer.1015@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0016",
+      "customer": {
+        "customerId": "C-1016",
+        "name": "Asha Haas",
+        "email": "asha.haas.1016@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0017",
+      "customer": {
+        "customerId": "C-1017",
+        "name": "   ",
+        "email": "jonas.patel.1017@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0018",
+      "customer": {
+        "customerId": "C-1018",
+        "name": "Neel Iyer",
+        "email": "neel.iyer.1018@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0019",
+      "customer": {
+        "customerId": "C-1019",
+        "name": "Isha Silva",
+        "email": "isha.silva.1019@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0020",
+      "customer": {
+        "customerId": "C-1020",
+        "name": "Omar Silva",
+        "email": "omar.silva.1020@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0021",
+      "customer": {
+        "customerId": "C-1021",
+        "name": "Isha Shah",
+        "email": "isha.shah.1021@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0022",
+      "customer": {
+        "customerId": "C-1022",
+        "name": "Jonas Iyer",
+        "email": "jonas.iyer.1022@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0023",
+      "customer": {
+        "customerId": "C-1023",
+        "name": "Karan Mehta",
+        "email": "karan.mehta.1023@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0024",
+      "customer": {
+        "customerId": "C-1024",
+        "name": "Meera Costa",
+        "email": "meera.costa.1024@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0025",
+      "customer": {
+        "customerId": "C-1025",
+        "name": "Ravi Keller",
+        "email": "ravi.keller.1025@example.com",
+        "country": "XX"
+      }
+    },
+    {
+      "requestId": "REQ-0026",
+      "customer": {
+        "customerId": "C-1026",
+        "name": "Omar Rao",
+        "email": "omar.rao.1026@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0027",
+      "customer": {
+        "customerId": "C-1027",
+        "name": "Sofia Keller",
+        "email": "sofia.keller.1027@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0028",
+      "customer": {
+        "customerId": "C-1028",
+        "name": "Asha Shah",
+        "email": "asha.shah.1028@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0029",
+      "customer": {
+        "customerId": "C-1029",
+        "name": "Sofia Rao",
+        "email": "sofia.rao.1029@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0030",
+      "customer": {
+        "customerId": "C-1030",
+        "name": "Mateo Rao",
+        "email": "mateo.rao.1030@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0031",
+      "customer": {
+        "customerId": "C-1031",
+        "name": "Omar Costa",
+        "email": "omar.costa.1031@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0032",
+      "customer": {
+        "customerId": "C-1032",
+        "name": "Neel Rao",
+        "email": "neel.rao.1032@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0033",
+      "customer": {
+        "customerId": "C-1033",
+        "name": "Omar Nair",
+        "email": "omar.nair.1033@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0034",
+      "customer": {
+        "customerId": "C-1034",
+        "name": "Ravi Patel",
+        "email": "ravi.patel.1034@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0035",
+      "customer": {
+        "customerId": "C-1035",
+        "name": "Lena Nair",
+        "country": ""
+      }
+    },
+    {
+      "requestId": "REQ-0036",
+      "customer": {
+        "customerId": "C-1036",
+        "name": "Isha Nair",
+        "email": "isha.nair.1036@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0037",
+      "customer": {
+        "customerId": "C-1037",
+        "name": "Ravi Silva",
+        "email": "ravi.silva.1037@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0038",
+      "customer": {
+        "customerId": "C-1038",
+        "name": "Sofia Shah",
+        "email": "sofia.shah.1038@example.com",
+        "country": "pl"
+      }
+    },
+    {
+      "requestId": "REQ-0039",
+      "customer": {
+        "customerId": "C-1039",
+        "name": "Lena Nair",
+        "email": "lena.nair.1039@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0040",
+      "customer": {
+        "customerId": 1040,
+        "name": "Ravi Keller",
+        "email": "ravi.keller.1040@example.com",
+        "country": "NL"
+      }
+    },
+    {
+      "requestId": "REQ-0041",
+      "customer": {
+        "customerId": "C-1041",
+        "name": "Asha Novak",
+        "email": "asha.novak.1041@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0042",
+      "customer": {
+        "customerId": "C-1042",
+        "name": "Sofia Keller",
+        "email": "sofia.keller.1042@example.com",
+        "country": "NL"
+      }
+    },
+    {
+      "requestId": "REQ-0043",
+      "customer": {
+        "customerId": "C-1043",
+        "name": "Jonas Costa",
+        "email": "jonas.costa.1043@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0044",
+      "customer": {
+        "customerId": "C-1044",
+        "name": "Ravi Costa",
+        "email": "ravi.costa.1044@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0045",
+      "customer": {
+        "customerId": "C-1045",
+        "name": "Lena Patel",
+        "email": "lena.patel.1045@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0046",
+      "customer": {
+        "customerId": "C-1046",
+        "name": "Tara Patel",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0047",
+      "customer": {
+        "customerId": "C-1047",
+        "name": "Jonas Silva",
+        "email": "jonas.silva.1047@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0048",
+      "customer": {
+        "customerId": "C-1048",
+        "name": "Isha Iyer",
+        "email": "isha.iyer.1048@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0049",
+      "customer": {
+        "customerId": "C-1049",
+        "name": "Sofia Shah",
+        "email": "sofia-at-example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0050",
+      "customer": {
+        "customerId": "C-1050",
+        "name": "Lena Costa",
+        "email": "lena.costa.1050@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0051",
+      "customer": {
+        "customerId": "C-1051",
+        "name": "Karan Shah",
+        "email": "karan.shah.1051@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0052",
+      "customer": {
+        "customerId": "C-1052",
+        "name": "Neel Silva",
+        "email": "neel.silva.1052@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0053",
+      "customer": {
+        "customerId": "C-1053",
+        "name": "Ravi Nair",
+        "email": "ravi.nair.1053@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0054",
+      "customer": {
+        "customerId": "C-1054",
+        "name": "Omar Novak",
+        "email": "omar.novak.1054@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0055",
+      "customer": {
+        "customerId": "C-1055",
+        "name": "   ",
+        "email": "asha.mehta.1055@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0056",
+      "customer": {
+        "customerId": "C-1056",
+        "name": "Asha Shah",
+        "email": "asha.shah.1056@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0057",
+      "customer": {
+        "customerId": "C-1057",
+        "name": "Karan Lund",
+        "email": "karan.lund.1057@example.com",
+        "country": "XX"
+      }
+    },
+    {
+      "requestId": "REQ-0058",
+      "customer": {
+        "customerId": "C-1058",
+        "name": "Meera Lund",
+        "email": "meera.lund.1058@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0059",
+      "customer": {
+        "customerId": "C-1059",
+        "name": "Mateo Keller",
+        "email": "mateo.keller.1059@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0060",
+      "customer": {
+        "customerId": "C-1060",
+        "name": "Tara Costa",
+        "email": "tara.costa.1060@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0061",
+      "customer": {
+        "customerId": "C-1061",
+        "name": "Omar Haas",
+        "email": "omar.haas.1061@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0062",
+      "customer": {
+        "customerId": "C-1062",
+        "name": "Mateo Silva",
+        "email": "mateo.silva.1062@example.com",
+        "country": "NL"
+      }
+    },
+    {
+      "requestId": "REQ-0063",
+      "customer": {
+        "customerId": "C-1063",
+        "name": "Lena Silva",
+        "email": "lena.silva.1063@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0064",
+      "customer": {
+        "customerId": "C-1064",
+        "name": "Isha Iyer",
+        "email": "isha.iyer.1064@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0065",
+      "customer": {
+        "customerId": "C-1065",
+        "name": "Asha Novak",
+        "email": "asha.novak.1065@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0066",
+      "customer": {
+        "customerId": "C-1066",
+        "name": "Asha Lund",
+        "email": "asha.lund.1066@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0067",
+      "customer": {
+        "customerId": "C-1067",
+        "name": "Jonas Keller",
+        "email": "jonas.keller.1067@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0068",
+      "customer": {
+        "customerId": "C-1068",
+        "name": "Sofia Mehta",
+        "country": ""
+      }
+    },
+    {
+      "requestId": "REQ-0069",
+      "customer": {
+        "customerId": "C-1069",
+        "name": "Neel Patel",
+        "email": "neel.patel.1069@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0070",
+      "customer": {
+        "customerId": "C-1070",
+        "name": "Neel Shah",
+        "email": "neel.shah.1070@example.com",
+        "country": "FR"
+      }
+    },
+    {
+      "requestId": "REQ-0071",
+      "customer": {
+        "customerId": "C-1071",
+        "name": "Asha Keller",
+        "email": "asha.keller.1071@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0072",
+      "customer": {
+        "customerId": "C-1072",
+        "name": "Lena Patel",
+        "email": "lena.patel.1072@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0073",
+      "customer": {
+        "customerId": "C-1073",
+        "name": "Isha Costa",
+        "email": "isha.costa.1073@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0074",
+      "customer": {
+        "customerId": "C-1074",
+        "name": "Tara Nair",
+        "email": "tara.nair.1074@example.com",
+        "country": "ES"
+      }
+    },
+    {
+      "requestId": "REQ-0075",
+      "customer": {
+        "customerId": "C-1075",
+        "name": "Meera Silva",
+        "email": "meera.silva.1075@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0076",
+      "customer": {
+        "customerId": "C-1076",
+        "name": "Ravi Haas",
+        "email": "ravi.haas.1076@example.com",
+        "country": "it"
+      }
+    },
+    {
+      "requestId": "REQ-0077",
+      "customer": {
+        "customerId": "C-1077",
+        "name": "Ravi Patel",
+        "email": "ravi.patel.1077@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0078",
+      "customer": {
+        "customerId": "C-1078",
+        "name": "Omar Rao",
+        "email": "omar.rao.1078@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0079",
+      "customer": {
+        "customerId": "C-1079",
+        "name": "Isha Iyer",
+        "email": "isha.iyer.1079@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0080",
+      "customer": {
+        "customerId": "C-1080",
+        "name": "Jonas Lund",
+        "email": "jonas.lund.1080@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0081",
+      "customer": {
+        "customerId": "C-1081",
+        "name": "Asha Keller",
+        "email": "asha.keller.1081@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0082",
+      "customer": {
+        "customerId": "C-1082",
+        "name": "Isha Nair",
+        "email": "isha.nair.1082@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0083",
+      "customer": {
+        "customerId": "C-1083",
+        "name": "Jonas Shah",
+        "email": "jonas.shah.1083@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0084",
+      "customer": {
+        "customerId": "C-1084",
+        "name": "Ravi Shah",
+        "email": "ravi.shah.1084@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0085",
+      "customer": {
+        "customerId": "C-1085",
+        "name": "Tara Haas",
+        "email": "tara.haas.1085@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0086",
+      "customer": {
+        "customerId": "C-1086",
+        "name": "Isha Iyer",
+        "email": "isha.iyer.1086@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0087",
+      "customer": {
+        "customerId": "C-1087",
+        "name": "Mateo Lund",
+        "email": "mateo.lund.1087@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0088",
+      "customer": {
+        "customerId": "C-1088",
+        "name": "Meera Rao",
+        "email": "meera.rao.1088@example.com",
+        "country": "DE"
+      }
+    },
+    {
+      "requestId": "REQ-0089",
+      "customer": {
+        "customerId": "C-1089",
+        "name": "Mateo Shah",
+        "email": "mateo.shah.1089@example.com",
+        "country": "IN"
+      }
+    },
+    {
+      "requestId": "REQ-0090",
+      "customer": {
+        "customerId": "C-1090",
+        "name": "Meera Haas",
+        "email": "meera.haas.1090@example.com",
+        "country": "NL"
+      }
+    },
+    {
+      "requestId": "REQ-0091",
+      "customer": {
+        "customerId": "C-1091",
+        "name": "Mateo Patel",
+        "email": "mateo.patel.1091@example.com",
+        "country": "IT"
+      }
+    },
+    {
+      "requestId": "REQ-0092",
+      "customer": {
+        "customerId": "C-1092",
+        "name": "Mateo Patel",
+        "email": "mateo.patel.1092@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0093",
+      "customer": {
+        "customerId": 1093,
+        "name": "Asha Rao",
+        "email": "asha.rao.1093@example.com",
+        "country": "NO"
+      }
+    },
+    {
+      "requestId": "REQ-0094",
+      "customer": {
+        "customerId": "C-1094",
+        "name": "Jonas Iyer",
+        "email": "jonas.iyer.1094@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0095",
+      "customer": {
+        "customerId": "C-1095",
+        "name": "Asha Shah",
+        "email": "asha.shah.1095@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0096",
+      "customer": {
+        "customerId": "C-1096",
+        "name": "Ravi Shah",
+        "email": "ravi.shah.1096@example.com",
+        "country": "SE"
+      }
+    },
+    {
+      "requestId": "REQ-0097",
+      "customer": {
+        "customerId": "C-1097",
+        "name": "Karan Keller",
+        "email": "karan.keller.1097@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0098",
+      "customer": {
+        "customerId": "C-1098",
+        "name": "Jonas Nair",
+        "email": "jonas.nair.1098@example.com",
+        "country": "PL"
+      }
+    },
+    {
+      "requestId": "REQ-0099",
+      "customer": {
+        "customerId": "C-1099",
+        "name": "Jonas Keller",
+        "email": "jonas.keller.1099@example.com",
+        "country": "PT"
+      }
+    },
+    {
+      "requestId": "REQ-0100",
+      "customer": {
+        "customerId": "C-1100",
+        "name": "Lena Lund",
+        "country": "SE"
+      }
+    }
+  ]
+}

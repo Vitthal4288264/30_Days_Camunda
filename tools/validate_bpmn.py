@@ -382,6 +382,58 @@ def _check_expressions_and_mappings(root: ET.Element, problems: list[str]) -> No
             problems.append(f"scriptTask '{task.get('id')}' has a zeebe:script without a resultVariable")
 
 
+LOOP_VARIABLES = {"loopCounter"}
+SEQUENTIAL_RATIO = re.compile(r"/\s*numberOfInstances\b")
+
+
+def _check_multi_instance(root: ET.Element, problems: list[str]) -> None:
+    """8.10 multi-instance page: only activities carry the marker, and it needs a zeebe:loopCharacteristics with an
+    inputCollection expression (an array). inputElement and outputCollection are variable names, outputElement is an
+    expression, and the two output settings come as a pair (my reading of "defining the outputCollection and the
+    outputElement expression"). loopCounter is managed by the engine. A completionCondition is a boolean expression.
+    The page also warns that in a sequential loop numberOfInstances is the number of the current instance, so
+    `numberOfCompletedInstances / numberOfInstances >= 0.5` is true after the first instance."""
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for loop in (el for el in root.iter() if _local(el.tag) == "multiInstanceLoopCharacteristics"):
+        owner = parents[loop]
+        where = f"{_local(owner.tag)} '{owner.get('id')}'"
+        if _local(owner.tag) not in ACTIVITIES:
+            problems.append(f"{where} has a multi-instance marker, which only activities support")
+        sequential = loop.get("isSequential")
+        if sequential not in (None, "true", "false"):
+            problems.append(f"{where} has isSequential='{sequential}', not true or false")
+        settings = next((e for e in loop.iter() if _local(e.tag) == "loopCharacteristics"), None)
+        if settings is None:
+            problems.append(f"{where} is multi-instance without a zeebe:loopCharacteristics, so it has no inputCollection")
+        else:
+            collection = (settings.get("inputCollection") or "").strip()
+            if not collection:
+                problems.append(f"{where} has no inputCollection")
+            elif not collection.startswith("="):
+                problems.append(f"{where} has an inputCollection that does not start with '=', so it is not an expression")
+            for attribute in ("inputElement", "outputCollection"):
+                name = (settings.get(attribute) or "").strip()
+                if settings.get(attribute) is not None and (not VARIABLE_NAME.match(name) or name in KEYWORDS):
+                    problems.append(f"{where} has an illegal variable name '{name}' in {attribute}")
+                if name in LOOP_VARIABLES:
+                    problems.append(f"{where} uses '{name}' as {attribute}, a variable the engine manages")
+            element = (settings.get("outputElement") or "").strip()
+            if settings.get("outputElement") is not None and not element.startswith("="):
+                problems.append(f"{where} has an outputElement that does not start with '=', so it is not an expression")
+            if bool(settings.get("outputCollection")) != bool(element):
+                problems.append(f"{where} sets only one of outputCollection and outputElement")
+        condition = next((c for c in loop if _local(c.tag) == "completionCondition"), None)
+        if condition is not None:
+            text = (condition.text or "").strip()
+            if not text.startswith("="):
+                problems.append(f"completionCondition of {where} does not start with '=', so it is not an expression")
+            elif sequential == "true" and SEQUENTIAL_RATIO.search(text):
+                problems.append(
+                    f"completionCondition of {where} divides by numberOfInstances in a sequential loop, "
+                    "where it is the number of the current instance (it completes after the first one)"
+                )
+
+
 def iter_ancestors(el: ET.Element, parents: dict[ET.Element, ET.Element]):
     while el in parents:
         el = parents[el]
@@ -409,6 +461,7 @@ def validate_bpmn(source: str) -> list[str]:
     _check_event_references(root, problems)
     _check_event_subprocesses(root, problems)
     _check_call_activities(root, problems)
+    _check_multi_instance(root, problems)
     _check_expressions_and_mappings(root, problems)
     return problems
 

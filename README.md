@@ -8,7 +8,7 @@ The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `p
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 (with the validator's rules for call activities and subprocesses), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14, 22 and 23 (with the validator's rules for call activities, subprocesses and multi-instance activities, and the input generator of day 23), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
 ```
 
 ```bash
@@ -18,6 +18,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To open the day 23 batch models (a parallel multi-instance service task that verifies 100 customers, and a sequential twin with a completion condition that stops at the first customer that is not confirmed valid) and to generate their input, see [the day 23 notes](docs/day23_multi_instance_batch.md). `python tools/generate_verification_batch.py --output batch.json --expected expected.json` writes 100 requests, 15 of them with a defect, and `python tools/camunda_ops.py deploy --dry-run bpmn/day23_batch_customer_verification.bpmn bpmn/day23_batch_verification_fail_fast.bpmn` shows the deployment. Nothing was run against a cluster.
 
 To open the day 22 onboarding models (a parent that calls the day 9 customer validation and a new identity verification process, an embedded subprocess, and event subprocesses for withdrawal, contact updates and a deadline), see [the day 22 notes](docs/day22_onboarding_subprocesses.md). `python tools/camunda_ops.py deploy --dry-run bpmn/day09_customer_validation.bpmn bpmn/day22_identity_verification.bpmn bpmn/day22_customer_onboarding.bpmn` shows the one deployment they need. Nothing was run against a cluster.
 
@@ -75,7 +77,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 20 | [Robust order processing: concurrency, idempotency, logging, configuration and secrets](docs/day20_robust_order_processing.md) | done |
 | 21 | [Pytest, mocking, integration tests and Python deployment](docs/day21_python_testing_and_deployment.md) | done |
 | 22 | [Call activities, embedded and event subprocesses: reusable customer onboarding](docs/day22_onboarding_subprocesses.md) | done |
-| 23 | Multi-instance: 100 verifications | |
+| 23 | [Multi-instance: 100 customer verifications, parallel and sequential, completion conditions](docs/day23_multi_instance_batch.md) | done |
 | 24 | Message correlation: payment confirmation | |
 | 25 | DMN: credit eligibility | |
 | 26 | Compensation: cancellation and refund | |

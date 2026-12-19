@@ -69,10 +69,22 @@ def test_snapshot_pictures_are_the_cumulative_pictures(name):
     assert (SNAPSHOT / "diagrams" / name).read_bytes() == Path("docs/diagrams", name).read_bytes()
 
 
-def test_snapshot_notes_and_tools_are_the_cumulative_ones():
+def test_snapshot_notes_are_the_cumulative_ones():
     assert (SNAPSHOT / DOC.name).read_bytes() == DOC.read_bytes()
-    for name in ("validate_bpmn.py", "feel_subset.py"):
-        assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes()
+
+
+def test_snapshot_keeps_its_own_tools_and_they_still_agree_on_the_day_22_models():
+    """Day 23 grew the validator (multi-instance rules) and the FEEL stand-in (lists, contexts, filters, count), so
+    the day 22 copies are no longer byte-identical to tools/. A snapshot is the work as of its day: the old copies
+    must still load, agree on the day 22 models, and answer the old FEEL slice the same way."""
+    from snapshot_helpers import assert_old_stand_in_still_agrees, load_module
+    from validate_bpmn import validate_bpmn as current
+
+    old = load_module(SNAPSHOT / "validate_bpmn.py", "old_validate_bpmn_day22")
+    for name in MODELS:
+        source = Path("bpmn", name).read_text(encoding="utf-8")
+        assert old.validate_bpmn(source) == current(source) == [], name
+    assert_old_stand_in_still_agrees(SNAPSHOT)
 
 
 def test_snapshot_tests_are_the_day_22_tests_with_only_the_model_folder_changed():
