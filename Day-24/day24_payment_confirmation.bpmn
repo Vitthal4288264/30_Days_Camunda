@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_PaymentConfirmation" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:message id="Message_PaymentConfirmed" name="payment-confirmed">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="= paymentId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_PaymentFailed" name="payment-failed">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="= paymentId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="payment-confirmation" name="Payment confirmation" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_PaymentRequested" name="Payment requested">
+      <bpmn:outgoing>Flow_StartToRequest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_RequestPayment" name="Request payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="request-payment" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_StartToRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_RequestToGateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="Gateway_PaymentResult" name="Which comes first?">
+      <bpmn:incoming>Flow_RequestToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToFailed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToConfirmed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToWindowClosed</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Event_PaymentFailed" name="Payment failed">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="= providerReference" target="providerReference" />
+          <zeebe:output source="= failureReason" target="failureReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToFailed</bpmn:incoming>
+      <bpmn:outgoing>Flow_FailedToCancel</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_PaymentFailed" messageRef="Message_PaymentFailed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_PaymentConfirmed" name="Payment confirmed">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="= providerReference" target="providerReference" />
+          <zeebe:output source="= paidAmount" target="paidAmount" />
+          <zeebe:output source="= paidCurrency" target="paidCurrency" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToConfirmed</bpmn:incoming>
+      <bpmn:outgoing>Flow_ConfirmedToCheck</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_PaymentConfirmed" messageRef="Message_PaymentConfirmed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_WindowClosed" name="30 min pass">
+      <bpmn:incoming>Flow_ToWindowClosed</bpmn:incoming>
+      <bpmn:outgoing>Flow_WindowToCancel</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_WindowClosed">
+        <bpmn:timeDuration>PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Task_CancelAfterFailure" name="Cancel order">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="cancel-order" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="= &#34;PAYMENT_FAILED&#34;" target="cancelReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_FailedToCancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelFailedToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_PaidInFull" name="Paid in full?" default="Flow_AmountDiffers">
+      <bpmn:incoming>Flow_ConfirmedToCheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_PaidInFull</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AmountDiffers</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_MarkPaid" name="Mark order paid">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="mark-order-paid" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_PaidInFull</bpmn:incoming>
+      <bpmn:outgoing>Flow_MarkToPublish</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_PublishOrderPaid" name="Publish order-paid event">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="publish-order-paid" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_MarkToPublish</bpmn:incoming>
+      <bpmn:outgoing>Flow_PublishToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_FlagMismatch" name="Flag payment for review">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="flag-payment-mismatch" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_AmountDiffers</bpmn:incoming>
+      <bpmn:outgoing>Flow_FlagToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_CancelAfterTimeout" name="Cancel unpaid order">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="cancel-order" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="= &#34;PAYMENT_TIMEOUT&#34;" target="cancelReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_WindowToCancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelTimeoutToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_OrderPaid" name="Order paid">
+      <bpmn:incoming>Flow_PublishToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_AmountDiffers" name="Flagged: paid amount differs">
+      <bpmn:incoming>Flow_FlagToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_PaymentFailed" name="Cancelled: payment failed">
+      <bpmn:incoming>Flow_CancelFailedToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_PaymentTimedOut" name="Cancelled: payment timed out">
+      <bpmn:incoming>Flow_CancelTimeoutToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_StartToRequest" sourceRef="StartEvent_PaymentRequested" targetRef="Task_RequestPayment" />
+    <bpmn:sequenceFlow id="Flow_RequestToGateway" sourceRef="Task_RequestPayment" targetRef="Gateway_PaymentResult" />
+    <bpmn:sequenceFlow id="Flow_ToFailed" sourceRef="Gateway_PaymentResult" targetRef="Event_PaymentFailed" />
+    <bpmn:sequenceFlow id="Flow_ToConfirmed" sourceRef="Gateway_PaymentResult" targetRef="Event_PaymentConfirmed" />
+    <bpmn:sequenceFlow id="Flow_ToWindowClosed" sourceRef="Gateway_PaymentResult" targetRef="Event_WindowClosed" />
+    <bpmn:sequenceFlow id="Flow_FailedToCancel" sourceRef="Event_PaymentFailed" targetRef="Task_CancelAfterFailure" />
+    <bpmn:sequenceFlow id="Flow_CancelFailedToEnd" sourceRef="Task_CancelAfterFailure" targetRef="EndEvent_PaymentFailed" />
+    <bpmn:sequenceFlow id="Flow_ConfirmedToCheck" sourceRef="Event_PaymentConfirmed" targetRef="Gateway_PaidInFull" />
+    <bpmn:sequenceFlow id="Flow_PaidInFull" name="Yes" sourceRef="Gateway_PaidInFull" targetRef="Task_MarkPaid">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= paidAmount = amount and paidCurrency = currency</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_AmountDiffers" name="No" sourceRef="Gateway_PaidInFull" targetRef="Task_FlagMismatch" />
+    <bpmn:sequenceFlow id="Flow_MarkToPublish" sourceRef="Task_MarkPaid" targetRef="Task_PublishOrderPaid" />
+    <bpmn:sequenceFlow id="Flow_PublishToEnd" sourceRef="Task_PublishOrderPaid" targetRef="EndEvent_OrderPaid" />
+    <bpmn:sequenceFlow id="Flow_FlagToEnd" sourceRef="Task_FlagMismatch" targetRef="EndEvent_AmountDiffers" />
+    <bpmn:sequenceFlow id="Flow_WindowToCancel" sourceRef="Event_WindowClosed" targetRef="Task_CancelAfterTimeout" />
+    <bpmn:sequenceFlow id="Flow_CancelTimeoutToEnd" sourceRef="Task_CancelAfterTimeout" targetRef="EndEvent_PaymentTimedOut" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_PaymentConfirmation">
+    <bpmndi:BPMNPlane id="BPMNPlane_PaymentConfirmation" bpmnElement="payment-confirmation">
+      <bpmndi:BPMNShape id="StartEvent_PaymentRequested_di" bpmnElement="StartEvent_PaymentRequested">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="130" y="225" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RequestPayment_di" bpmnElement="Task_RequestPayment">
+        <dc:Bounds x="240" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PaymentResult_di" bpmnElement="Gateway_PaymentResult">
+        <dc:Bounds x="390" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="324" y="246" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_PaymentFailed_di" bpmnElement="Event_PaymentFailed">
+        <dc:Bounds x="500" y="52" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="480" y="95" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_PaymentConfirmed_di" bpmnElement="Event_PaymentConfirmed">
+        <dc:Bounds x="500" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="475" y="225" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_WindowClosed_di" bpmnElement="Event_WindowClosed">
+        <dc:Bounds x="500" y="442" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="483" y="485" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CancelAfterFailure_di" bpmnElement="Task_CancelAfterFailure">
+        <dc:Bounds x="600" y="30" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PaymentFailed_di" bpmnElement="EndEvent_PaymentFailed">
+        <dc:Bounds x="760" y="52" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="738" y="95" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PaidInFull_di" bpmnElement="Gateway_PaidInFull" isMarkerVisible="true">
+        <dc:Bounds x="600" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="596" y="152" width="58" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MarkPaid_di" bpmnElement="Task_MarkPaid">
+        <dc:Bounds x="700" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PublishOrderPaid_di" bpmnElement="Task_PublishOrderPaid">
+        <dc:Bounds x="860" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OrderPaid_di" bpmnElement="EndEvent_OrderPaid">
+        <dc:Bounds x="1010" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="993" y="225" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FlagMismatch_di" bpmnElement="Task_FlagMismatch">
+        <dc:Bounds x="700" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_AmountDiffers_di" bpmnElement="EndEvent_AmountDiffers">
+        <dc:Bounds x="860" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="838" y="355" width="80" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CancelAfterTimeout_di" bpmnElement="Task_CancelAfterTimeout">
+        <dc:Bounds x="600" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PaymentTimedOut_di" bpmnElement="EndEvent_PaymentTimedOut">
+        <dc:Bounds x="760" y="442" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="738" y="485" width="80" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_StartToRequest_di" bpmnElement="Flow_StartToRequest">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="240" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RequestToGateway_di" bpmnElement="Flow_RequestToGateway">
+        <di:waypoint x="340" y="200" />
+        <di:waypoint x="390" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToFailed_di" bpmnElement="Flow_ToFailed">
+        <di:waypoint x="415" y="175" />
+        <di:waypoint x="415" y="70" />
+        <di:waypoint x="500" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToConfirmed_di" bpmnElement="Flow_ToConfirmed">
+        <di:waypoint x="440" y="200" />
+        <di:waypoint x="500" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToWindowClosed_di" bpmnElement="Flow_ToWindowClosed">
+        <di:waypoint x="415" y="225" />
+        <di:waypoint x="415" y="460" />
+        <di:waypoint x="500" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FailedToCancel_di" bpmnElement="Flow_FailedToCancel">
+        <di:waypoint x="536" y="70" />
+        <di:waypoint x="600" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelFailedToEnd_di" bpmnElement="Flow_CancelFailedToEnd">
+        <di:waypoint x="700" y="70" />
+        <di:waypoint x="760" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ConfirmedToCheck_di" bpmnElement="Flow_ConfirmedToCheck">
+        <di:waypoint x="536" y="200" />
+        <di:waypoint x="600" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PaidInFull_di" bpmnElement="Flow_PaidInFull">
+        <di:waypoint x="650" y="200" />
+        <di:waypoint x="700" y="200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="666" y="182" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AmountDiffers_di" bpmnElement="Flow_AmountDiffers">
+        <di:waypoint x="625" y="225" />
+        <di:waypoint x="625" y="330" />
+        <di:waypoint x="700" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="633" y="262" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MarkToPublish_di" bpmnElement="Flow_MarkToPublish">
+        <di:waypoint x="800" y="200" />
+        <di:waypoint x="860" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PublishToEnd_di" bpmnElement="Flow_PublishToEnd">
+        <di:waypoint x="960" y="200" />
+        <di:waypoint x="1010" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FlagToEnd_di" bpmnElement="Flow_FlagToEnd">
+        <di:waypoint x="800" y="330" />
+        <di:waypoint x="860" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WindowToCancel_di" bpmnElement="Flow_WindowToCancel">
+        <di:waypoint x="536" y="460" />
+        <di:waypoint x="600" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelTimeoutToEnd_di" bpmnElement="Flow_CancelTimeoutToEnd">
+        <di:waypoint x="700" y="460" />
+        <di:waypoint x="760" y="460" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

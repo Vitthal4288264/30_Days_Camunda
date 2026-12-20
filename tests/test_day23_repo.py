@@ -88,9 +88,21 @@ def test_the_notes_live_once_in_docs_and_the_snapshot_readme_links_to_them():
 
 
 def test_snapshot_tools_are_the_cumulative_ones():
-    for name in ("validate_bpmn.py", "feel_subset.py", "generate_verification_batch.py"):
+    for name in ("feel_subset.py", "generate_verification_batch.py"):
         assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes(), name
     assert (SNAPSHOT / "customer_validation.py").read_bytes() == Path("python/src/camunda30/customer_validation.py").read_bytes()
+
+
+def test_snapshot_validator_keeps_its_day_23_rules_and_still_agrees_on_the_day_23_models():
+    """Day 24 added message rules to the validator, so the day 23 copy is no longer byte-identical to tools/. A
+    snapshot is the work as of its day: the old copy must still load and agree with the current one on these models."""
+    from snapshot_helpers import load_module
+    from validate_bpmn import validate_bpmn as current
+
+    old = load_module(SNAPSHOT / "validate_bpmn.py", "old_validate_bpmn_day23")
+    for name in MODELS:
+        source = Path("bpmn", name).read_text(encoding="utf-8")
+        assert old.validate_bpmn(source) == current(source) == [], name
 
 
 def test_the_sample_batch_is_what_the_generator_writes_with_its_defaults(tmp_path):

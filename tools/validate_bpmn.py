@@ -161,6 +161,35 @@ def _check_messages(root: ET.Element, problems: list[str]) -> None:
                 problems.append(f"message '{ref}' has no name")
             if subscription is None or not subscription.get("correlationKey"):
                 problems.append(f"message '{ref}' used by '{event.get('id')}' has no zeebe:subscription correlationKey")
+            elif not subscription.get("correlationKey").strip().startswith("="):
+                problems.append(
+                    f"correlationKey of message '{ref}' used by '{event.get('id')}' does not start with '=', so it is "
+                    "a fixed text and not an expression such as '= orderId'"
+                )
+
+
+def _check_message_start_events(root: ET.Element, problems: list[str]) -> None:
+    """Message start events: the message needs a name, and each message start event of a process a unique one.
+
+    8.10 message events page: "Each of the message events must have a unique message name" (said of the message
+    start events of one process), and a message "must define the name of the message".
+    """
+    messages = {el.get("id"): el for el in root if _local(el.tag) == "message"}
+    for process in (el for el in root if _local(el.tag) == "process"):
+        seen: dict[str, str] = {}
+        for start in (el for el in process if _local(el.tag) == "startEvent"):
+            for definition in (d for d in start if _local(d.tag) == "messageEventDefinition"):
+                message = messages.get(definition.get("messageRef"))
+                if message is None:
+                    problems.append(f"message start event '{start.get('id')}' refers to unknown message '{definition.get('messageRef')}'")
+                    continue
+                name = (message.get("name") or "").strip()
+                if not name:
+                    problems.append(f"message '{message.get('id')}' used by start event '{start.get('id')}' has no name")
+                elif name in seen:
+                    problems.append(f"process '{process.get('id')}' has two message start events named '{name}' ('{seen[name]}' and '{start.get('id')}')")
+                else:
+                    seen[name] = start.get("id")
 
 
 def _attr_text(el: ET.Element, name: str) -> str:
@@ -457,6 +486,7 @@ def validate_bpmn(source: str) -> list[str]:
     for process in processes:
         _check_scope(process, f"process '{process.get('id')}'", problems)
     _check_messages(root, problems)
+    _check_message_start_events(root, problems)
     _check_boundary_events(root, problems)
     _check_event_references(root, problems)
     _check_event_subprocesses(root, problems)

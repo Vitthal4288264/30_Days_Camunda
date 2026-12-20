@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_PaymentTimeout" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:message id="Message_PaymentReceived" name="payment-received">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="= orderId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_CustomerCancelled" name="order-cancelled-by-customer">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="= orderId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:error id="Error_PaymentRejected" name="Payment rejected" errorCode="PAYMENT_REJECTED" />
+  <bpmn:process id="payment-timeout" name="Payment timeout" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_OrderPlaced" name="Order placed">
+      <bpmn:outgoing>Flow_StartToRequest</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_RequestPayment" name="Request payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="request-payment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_StartToRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_RequestToWait</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:receiveTask id="Task_WaitForPayment" name="Wait for payment" messageRef="Message_PaymentReceived">
+      <bpmn:incoming>Flow_RequestToWait</bpmn:incoming>
+      <bpmn:outgoing>Flow_WaitToVerify</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:boundaryEvent id="Event_ReminderDue" name="Every 10 min, twice" cancelActivity="false" attachedToRef="Task_WaitForPayment">
+      <bpmn:outgoing>Flow_ReminderToTask</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_ReminderDue">
+        <bpmn:timeCycle>R2/PT10M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="Event_PaymentTimeout" name="30 min pass" attachedToRef="Task_WaitForPayment">
+      <bpmn:outgoing>Flow_TimeoutToCancel</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_PaymentTimeout">
+        <bpmn:timeDuration>PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="Event_CustomerCancels" name="Customer cancels" attachedToRef="Task_WaitForPayment">
+      <bpmn:outgoing>Flow_CustomerCancelToEnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_CustomerCancels" messageRef="Message_CustomerCancelled" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_VerifyPayment" name="Verify payment">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="verify-payment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_WaitToVerify</bpmn:incoming>
+      <bpmn:outgoing>Flow_VerifyToPaid</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Event_PaymentRejected" name="Payment rejected" attachedToRef="Task_VerifyPayment">
+      <bpmn:outgoing>Flow_RejectedToEnd</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_PaymentRejected" errorRef="Error_PaymentRejected" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_SendReminder" name="Send payment reminder">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-payment-reminder" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReminderToTask</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReminderToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_CancelOrder" name="Cancel unpaid order">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="cancel-order" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_TimeoutToCancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_OrderPaid" name="Order paid">
+      <bpmn:incoming>Flow_VerifyToPaid</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_PaymentRejected" name="Closed: payment rejected">
+      <bpmn:incoming>Flow_RejectedToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_ReminderSent" name="Reminder sent">
+      <bpmn:incoming>Flow_ReminderToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_CancelledTimeout" name="Cancelled: payment timed out">
+      <bpmn:incoming>Flow_CancelToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_CancelledByCustomer" name="Cancelled by customer">
+      <bpmn:incoming>Flow_CustomerCancelToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_StartToRequest" sourceRef="StartEvent_OrderPlaced" targetRef="Task_RequestPayment" />
+    <bpmn:sequenceFlow id="Flow_RequestToWait" sourceRef="Task_RequestPayment" targetRef="Task_WaitForPayment" />
+    <bpmn:sequenceFlow id="Flow_WaitToVerify" sourceRef="Task_WaitForPayment" targetRef="Task_VerifyPayment" />
+    <bpmn:sequenceFlow id="Flow_VerifyToPaid" sourceRef="Task_VerifyPayment" targetRef="EndEvent_OrderPaid" />
+    <bpmn:sequenceFlow id="Flow_RejectedToEnd" sourceRef="Event_PaymentRejected" targetRef="EndEvent_PaymentRejected" />
+    <bpmn:sequenceFlow id="Flow_ReminderToTask" sourceRef="Event_ReminderDue" targetRef="Task_SendReminder" />
+    <bpmn:sequenceFlow id="Flow_ReminderToEnd" sourceRef="Task_SendReminder" targetRef="EndEvent_ReminderSent" />
+    <bpmn:sequenceFlow id="Flow_TimeoutToCancel" sourceRef="Event_PaymentTimeout" targetRef="Task_CancelOrder" />
+    <bpmn:sequenceFlow id="Flow_CancelToEnd" sourceRef="Task_CancelOrder" targetRef="EndEvent_CancelledTimeout" />
+    <bpmn:sequenceFlow id="Flow_CustomerCancelToEnd" sourceRef="Event_CustomerCancels" targetRef="EndEvent_CancelledByCustomer" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_PaymentTimeout">
+    <bpmndi:BPMNPlane id="BPMNPlane_PaymentTimeout" bpmnElement="payment-timeout">
+      <bpmndi:BPMNShape id="StartEvent_OrderPlaced_di" bpmnElement="StartEvent_OrderPlaced">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="127" y="225" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RequestPayment_di" bpmnElement="Task_RequestPayment">
+        <dc:Bounds x="240" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_WaitForPayment_di" bpmnElement="Task_WaitForPayment">
+        <dc:Bounds x="410" y="160" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_VerifyPayment_di" bpmnElement="Task_VerifyPayment">
+        <dc:Bounds x="620" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OrderPaid_di" bpmnElement="EndEvent_OrderPaid">
+        <dc:Bounds x="790" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="772" y="225" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_PaymentTimeout_di" bpmnElement="Event_PaymentTimeout">
+        <dc:Bounds x="422" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="357" y="262" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ReminderDue_di" bpmnElement="Event_ReminderDue">
+        <dc:Bounds x="502" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="526" y="262" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_CustomerCancels_di" bpmnElement="Event_CustomerCancels">
+        <dc:Bounds x="462" y="142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="486" y="125" width="111" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_PaymentRejected_di" bpmnElement="Event_PaymentRejected">
+        <dc:Bounds x="652" y="142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="676" y="125" width="111" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_CancelledByCustomer_di" bpmnElement="EndEvent_CancelledByCustomer">
+        <dc:Bounds x="462" y="80" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="314" y="91" width="142" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_PaymentRejected_di" bpmnElement="EndEvent_PaymentRejected">
+        <dc:Bounds x="652" y="80" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="694" y="91" width="161" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendReminder_di" bpmnElement="Task_SendReminder">
+        <dc:Bounds x="600" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_ReminderSent_di" bpmnElement="EndEvent_ReminderSent">
+        <dc:Bounds x="770" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="742" y="363" width="92" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CancelOrder_di" bpmnElement="Task_CancelOrder">
+        <dc:Bounds x="390" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_CancelledTimeout_di" bpmnElement="EndEvent_CancelledTimeout">
+        <dc:Bounds x="560" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="602" y="433" width="186" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_StartToRequest_di" bpmnElement="Flow_StartToRequest">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="240" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RequestToWait_di" bpmnElement="Flow_RequestToWait">
+        <di:waypoint x="340" y="200" />
+        <di:waypoint x="410" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WaitToVerify_di" bpmnElement="Flow_WaitToVerify">
+        <di:waypoint x="550" y="200" />
+        <di:waypoint x="620" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_VerifyToPaid_di" bpmnElement="Flow_VerifyToPaid">
+        <di:waypoint x="720" y="200" />
+        <di:waypoint x="790" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RejectedToEnd_di" bpmnElement="Flow_RejectedToEnd">
+        <di:waypoint x="670" y="142" />
+        <di:waypoint x="670" y="116" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReminderToTask_di" bpmnElement="Flow_ReminderToTask">
+        <di:waypoint x="520" y="258" />
+        <di:waypoint x="520" y="340" />
+        <di:waypoint x="600" y="340" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReminderToEnd_di" bpmnElement="Flow_ReminderToEnd">
+        <di:waypoint x="700" y="340" />
+        <di:waypoint x="770" y="340" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TimeoutToCancel_di" bpmnElement="Flow_TimeoutToCancel">
+        <di:waypoint x="440" y="258" />
+        <di:waypoint x="440" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelToEnd_di" bpmnElement="Flow_CancelToEnd">
+        <di:waypoint x="490" y="440" />
+        <di:waypoint x="560" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CustomerCancelToEnd_di" bpmnElement="Flow_CustomerCancelToEnd">
+        <di:waypoint x="480" y="142" />
+        <di:waypoint x="480" y="116" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
