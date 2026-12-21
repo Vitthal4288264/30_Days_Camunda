@@ -88,9 +88,15 @@ def test_the_notes_live_once_in_docs_and_the_snapshot_readme_links_to_them():
 
 
 def test_snapshot_tools_are_the_cumulative_ones():
-    for name in ("feel_subset.py", "generate_verification_batch.py"):
-        assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes(), name
+    assert (SNAPSHOT / "generate_verification_batch.py").read_bytes() == Path("tools/generate_verification_batch.py").read_bytes()
     assert (SNAPSHOT / "customer_validation.py").read_bytes() == Path("python/src/camunda30/customer_validation.py").read_bytes()
+
+
+def test_snapshot_stand_in_is_the_day_23_one_and_still_agrees_with_the_current_one():
+    """Day 25 added floor, min and max to the stand-in, so the day 23 copy is no longer byte-identical to tools/."""
+    from snapshot_helpers import assert_old_stand_in_still_agrees
+
+    assert_old_stand_in_still_agrees(SNAPSHOT)
 
 
 def test_snapshot_validator_keeps_its_day_23_rules_and_still_agrees_on_the_day_23_models():

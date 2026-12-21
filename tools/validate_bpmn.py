@@ -369,6 +369,38 @@ def _check_call_activities(root: ET.Element, problems: list[str]) -> None:
                 problems.append(f"callActivity '{call_id}' has {attribute}='{called.get(attribute)}', not true or false")
 
 
+def _check_business_rule_tasks(root: ET.Element, problems: list[str]) -> None:
+    """8.10 business rule task page: a called decision (zeebe:calledDecision) needs a decisionId and a resultVariable
+    (a plain variable name, a static value), has an optional known bindingType (versionTag also needs its versionTag),
+    and a task without a called decision needs a job type, like a service task. Having both is refused (my reading:
+    the page presents them as alternatives and does not say which one wins)."""
+    for task in (el for el in root.iter() if _local(el.tag) == "businessRuleTask"):
+        task_id = task.get("id")
+        called = next((e for e in task.iter() if _local(e.tag) == "calledDecision"), None)
+        definition = next((e for e in task.iter() if _local(e.tag) == "taskDefinition"), None)
+        if called is None and definition is None:
+            problems.append(f"businessRuleTask '{task_id}' has neither a zeebe:calledDecision nor a zeebe:taskDefinition")
+            continue
+        if called is not None and definition is not None:
+            problems.append(f"businessRuleTask '{task_id}' has both a zeebe:calledDecision and a zeebe:taskDefinition")
+        if definition is not None and called is None:
+            if not (definition.get("type") or "").strip():
+                problems.append(f"businessRuleTask '{task_id}' has a zeebe:taskDefinition without a type")
+            continue
+        if not (called.get("decisionId") or "").strip():
+            problems.append(f"businessRuleTask '{task_id}' has a zeebe:calledDecision without a decisionId")
+        result = (called.get("resultVariable") or "").strip()
+        if not result:
+            problems.append(f"businessRuleTask '{task_id}' has a zeebe:calledDecision without a resultVariable")
+        elif not VARIABLE_NAME.match(result):
+            problems.append(f"businessRuleTask '{task_id}' has a resultVariable '{result}' that is not a plain variable name")
+        binding = called.get("bindingType")
+        if binding is not None and binding not in BINDING_TYPES:
+            problems.append(f"businessRuleTask '{task_id}' has an unknown bindingType '{binding}'")
+        if binding == "versionTag" and not (called.get("versionTag") or "").strip():
+            problems.append(f"businessRuleTask '{task_id}' uses bindingType versionTag without a versionTag")
+
+
 VARIABLE_NAME = re.compile(r"^[^\W\d]\w*$")
 
 
@@ -491,6 +523,7 @@ def validate_bpmn(source: str) -> list[str]:
     _check_event_references(root, problems)
     _check_event_subprocesses(root, problems)
     _check_call_activities(root, problems)
+    _check_business_rule_tasks(root, problems)
     _check_multi_instance(root, problems)
     _check_expressions_and_mappings(root, problems)
     return problems

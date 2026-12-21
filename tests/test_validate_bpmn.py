@@ -412,3 +412,39 @@ def test_script_task_needs_an_expression_and_a_result_variable_or_a_job_type():
     assert any("without an expression" in p for p in problems)
     problems = validate_bpmn(task_with('<zeebe:script expression="=a + b"/>', "scriptTask"))
     assert any("without a resultVariable" in p for p in problems)
+
+
+# ---- Day 25: business rule tasks -----------------------------------------------------------------
+
+
+def rule_task(extension: str) -> str:
+    return task_with(extension, "businessRuleTask")
+
+
+CALLED = '<zeebe:calledDecision decisionId="creditOffer" resultVariable="offer" bindingType="deployment"/>'
+
+
+def test_a_business_rule_task_with_a_called_decision_passes():
+    assert validate_bpmn(rule_task(CALLED)) == []
+    assert validate_bpmn(rule_task('<zeebe:calledDecision decisionId="d" resultVariable="r"/>')) == []  # binding is optional
+    assert validate_bpmn(rule_task('<zeebe:calledDecision decisionId="d" resultVariable="r" bindingType="versionTag" versionTag="v1"/>')) == []
+
+
+def test_a_business_rule_task_can_use_a_job_worker_instead():
+    assert validate_bpmn(rule_task('<zeebe:taskDefinition type="decide"/>')) == []
+    assert any("without a type" in p for p in validate_bpmn(rule_task('<zeebe:taskDefinition type=" "/>')))
+
+
+@pytest.mark.parametrize("extension, fragment", [
+    ("", "neither a zeebe:calledDecision nor a zeebe:taskDefinition"),
+    ('<zeebe:calledDecision resultVariable="r"/>', "without a decisionId"),
+    ('<zeebe:calledDecision decisionId="d"/>', "without a resultVariable"),
+    ('<zeebe:calledDecision decisionId="d" resultVariable="1st"/>', "not a plain variable name"),
+    ('<zeebe:calledDecision decisionId="d" resultVariable="a b"/>', "not a plain variable name"),
+    ('<zeebe:calledDecision decisionId="d" resultVariable="r" bindingType="newest"/>', "unknown bindingType 'newest'"),
+    ('<zeebe:calledDecision decisionId="d" resultVariable="r" bindingType="versionTag"/>', "without a versionTag"),
+    ('<zeebe:calledDecision decisionId="d" resultVariable="r"/><zeebe:taskDefinition type="x"/>', "both a zeebe:calledDecision and a zeebe:taskDefinition"),
+])
+def test_business_rule_task_problems_are_reported(extension, fragment):
+    problems = validate_bpmn(rule_task(extension))
+    assert any(fragment in p for p in problems), problems

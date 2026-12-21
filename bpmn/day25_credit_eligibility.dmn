@@ -1,0 +1,710 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="creditEligibility" name="Credit eligibility" namespace="http://camunda.org/schema/1.0/dmn">
+  <inputData id="creditScore" name="Credit score" />
+  <inputData id="annualIncome" name="Annual income" />
+  <inputData id="monthlyDebtPayments" name="Monthly debt payments" />
+  <inputData id="age" name="Age" />
+  <inputData id="hasRecentDefault" name="Recent default?" />
+  <inputData id="requestedAmount" name="Requested amount" />
+  <inputData id="employmentStatus" name="Employment status" />
+  <decision id="riskBand" name="Risk band">
+    <informationRequirement id="riskBand_needs_creditScore">
+      <requiredInput href="#creditScore" />
+    </informationRequirement>
+    <decisionTable id="riskBand_table">
+      <input id="riskBand_in1" label="Credit score">
+        <inputExpression id="riskBand_in1_expr" typeRef="number">
+          <text>creditScore</text>
+        </inputExpression>
+      </input>
+      <output id="riskBand_out1" label="Risk band" name="riskBand" typeRef="string" />
+      <rule id="riskBand_rule1">
+        <description>Score 750 or more, up to the top of the scale</description>
+        <inputEntry id="riskBand_r1_i1">
+          <text>[750..850]</text>
+        </inputEntry>
+        <outputEntry id="riskBand_r1_o1">
+          <text>"A"</text>
+        </outputEntry>
+      </rule>
+      <rule id="riskBand_rule2">
+        <description>680 up to, not including, 750</description>
+        <inputEntry id="riskBand_r2_i1">
+          <text>[680..750)</text>
+        </inputEntry>
+        <outputEntry id="riskBand_r2_o1">
+          <text>"B"</text>
+        </outputEntry>
+      </rule>
+      <rule id="riskBand_rule3">
+        <description>620 up to, not including, 680</description>
+        <inputEntry id="riskBand_r3_i1">
+          <text>[620..680)</text>
+        </inputEntry>
+        <outputEntry id="riskBand_r3_o1">
+          <text>"C"</text>
+        </outputEntry>
+      </rule>
+      <rule id="riskBand_rule4">
+        <description>300 up to, not including, 620</description>
+        <inputEntry id="riskBand_r4_i1">
+          <text>[300..620)</text>
+        </inputEntry>
+        <outputEntry id="riskBand_r4_o1">
+          <text>"D"</text>
+        </outputEntry>
+      </rule>
+      <rule id="riskBand_rule5">
+        <description>Outside the 300 to 850 scale: not a usable score</description>
+        <inputEntry id="riskBand_r5_i1">
+          <text><![CDATA[< 300, > 850]]></text>
+        </inputEntry>
+        <outputEntry id="riskBand_r5_o1">
+          <text>"INVALID"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="debtToIncome" name="Debt to income">
+    <informationRequirement id="debtToIncome_needs_annualIncome">
+      <requiredInput href="#annualIncome" />
+    </informationRequirement>
+    <informationRequirement id="debtToIncome_needs_monthlyDebtPayments">
+      <requiredInput href="#monthlyDebtPayments" />
+    </informationRequirement>
+    <variable id="debtToIncome_variable" name="debtToIncome" typeRef="number" />
+    <literalExpression id="debtToIncome_expression">
+      <text>if annualIncome &gt; 0 then monthlyDebtPayments * 12 / annualIncome else null</text>
+    </literalExpression>
+  </decision>
+  <decision id="eligibility" name="Eligibility">
+    <informationRequirement id="eligibility_needs_riskBand">
+      <requiredDecision href="#riskBand" />
+    </informationRequirement>
+    <informationRequirement id="eligibility_needs_debtToIncome">
+      <requiredDecision href="#debtToIncome" />
+    </informationRequirement>
+    <informationRequirement id="eligibility_needs_age">
+      <requiredInput href="#age" />
+    </informationRequirement>
+    <informationRequirement id="eligibility_needs_annualIncome">
+      <requiredInput href="#annualIncome" />
+    </informationRequirement>
+    <informationRequirement id="eligibility_needs_requestedAmount">
+      <requiredInput href="#requestedAmount" />
+    </informationRequirement>
+    <informationRequirement id="eligibility_needs_hasRecentDefault">
+      <requiredInput href="#hasRecentDefault" />
+    </informationRequirement>
+    <decisionTable id="eligibility_table" hitPolicy="FIRST">
+      <input id="eligibility_in1" label="Age">
+        <inputExpression id="eligibility_in1_expr" typeRef="number">
+          <text>age</text>
+        </inputExpression>
+      </input>
+      <input id="eligibility_in2" label="Annual income">
+        <inputExpression id="eligibility_in2_expr" typeRef="number">
+          <text>annualIncome</text>
+        </inputExpression>
+      </input>
+      <input id="eligibility_in3" label="Requested amount">
+        <inputExpression id="eligibility_in3_expr" typeRef="number">
+          <text>requestedAmount</text>
+        </inputExpression>
+      </input>
+      <input id="eligibility_in4" label="Recent default?">
+        <inputExpression id="eligibility_in4_expr" typeRef="boolean">
+          <text>hasRecentDefault</text>
+        </inputExpression>
+      </input>
+      <input id="eligibility_in5" label="Risk band">
+        <inputExpression id="eligibility_in5_expr" typeRef="string">
+          <text>riskBand</text>
+        </inputExpression>
+      </input>
+      <input id="eligibility_in6" label="Debt to income">
+        <inputExpression id="eligibility_in6_expr" typeRef="number">
+          <text>debtToIncome</text>
+        </inputExpression>
+      </input>
+      <output id="eligibility_out1" label="Decision" name="decision" typeRef="string" />
+      <output id="eligibility_out2" label="Reason" name="reason" typeRef="string" />
+      <rule id="eligibility_rule1">
+        <description>Under 18: no credit contract</description>
+        <inputEntry id="eligibility_r1_i1">
+          <text><![CDATA[< 18]]></text>
+        </inputEntry>
+        <inputEntry id="eligibility_r1_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r1_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r1_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r1_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r1_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r1_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r1_o2">
+          <text>"UNDER_AGE"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule2">
+        <description>No income</description>
+        <inputEntry id="eligibility_r2_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r2_i2">
+          <text><![CDATA[<= 0]]></text>
+        </inputEntry>
+        <inputEntry id="eligibility_r2_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r2_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r2_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r2_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r2_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r2_o2">
+          <text>"NO_INCOME"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule3">
+        <description>Nothing to lend</description>
+        <inputEntry id="eligibility_r3_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r3_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r3_i3">
+          <text><![CDATA[<= 0]]></text>
+        </inputEntry>
+        <inputEntry id="eligibility_r3_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r3_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r3_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r3_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r3_o2">
+          <text>"INVALID_AMOUNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule4">
+        <description>A recent default is a hard stop</description>
+        <inputEntry id="eligibility_r4_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r4_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r4_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r4_i4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r4_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r4_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r4_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r4_o2">
+          <text>"RECENT_DEFAULT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule5">
+        <description>Band D is declined</description>
+        <inputEntry id="eligibility_r5_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r5_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r5_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r5_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r5_i5">
+          <text>"D"</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r5_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r5_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r5_o2">
+          <text>"RISK_BAND_D"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule6">
+        <description>The score is not on the scale: a person checks the data</description>
+        <inputEntry id="eligibility_r6_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r6_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r6_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r6_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r6_i5">
+          <text>"INVALID"</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r6_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r6_o1">
+          <text>"REFER"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r6_o2">
+          <text>"INVALID_SCORE"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule7">
+        <description>Income or debt is missing, so the ratio is null: a person checks</description>
+        <inputEntry id="eligibility_r7_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r7_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r7_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r7_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r7_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r7_i6">
+          <text>? = null</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r7_o1">
+          <text>"REFER"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r7_o2">
+          <text>"RATIO_UNKNOWN"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule8">
+        <description>Debt above 43 percent of income</description>
+        <inputEntry id="eligibility_r8_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r8_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r8_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r8_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r8_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r8_i6">
+          <text>&gt; 0.43</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r8_o1">
+          <text>"REJECT"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r8_o2">
+          <text>"DEBT_TOO_HIGH"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule9">
+        <description>Approval is explicit: adult, income, amount, no default, band A or B, debt up to 36 percent</description>
+        <inputEntry id="eligibility_r9_i1">
+          <text>&gt;= 18</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r9_i2">
+          <text>&gt; 0</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r9_i3">
+          <text>&gt; 0</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r9_i4">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r9_i5">
+          <text>"A", "B"</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r9_i6">
+          <text><![CDATA[<= 0.36]]></text>
+        </inputEntry>
+        <outputEntry id="eligibility_r9_o1">
+          <text>"APPROVE"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r9_o2">
+          <text>"WITHIN_POLICY"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule10">
+        <description>Band C goes to a person</description>
+        <inputEntry id="eligibility_r10_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r10_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r10_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r10_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r10_i5">
+          <text>"C"</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r10_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r10_o1">
+          <text>"REFER"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r10_o2">
+          <text>"RISK_BAND_C"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule11">
+        <description>Debt between 36 and 43 percent goes to a person</description>
+        <inputEntry id="eligibility_r11_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r11_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r11_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r11_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r11_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r11_i6">
+          <text>(0.36..0.43]</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r11_o1">
+          <text>"REFER"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r11_o2">
+          <text>"DEBT_NEAR_LIMIT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="eligibility_rule12">
+        <description>Nothing above approved the case, so a person decides</description>
+        <inputEntry id="eligibility_r12_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r12_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r12_i3">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r12_i4">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r12_i5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="eligibility_r12_i6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="eligibility_r12_o1">
+          <text>"REFER"</text>
+        </outputEntry>
+        <outputEntry id="eligibility_r12_o2">
+          <text>"NO_RULE_APPROVED"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="reviewFlags" name="Review flags">
+    <informationRequirement id="reviewFlags_needs_employmentStatus">
+      <requiredInput href="#employmentStatus" />
+    </informationRequirement>
+    <informationRequirement id="reviewFlags_needs_requestedAmount">
+      <requiredInput href="#requestedAmount" />
+    </informationRequirement>
+    <informationRequirement id="reviewFlags_needs_annualIncome">
+      <requiredInput href="#annualIncome" />
+    </informationRequirement>
+    <decisionTable id="reviewFlags_table" hitPolicy="COLLECT">
+      <input id="reviewFlags_in1" label="Employment status">
+        <inputExpression id="reviewFlags_in1_expr" typeRef="string">
+          <text>employmentStatus</text>
+        </inputExpression>
+      </input>
+      <input id="reviewFlags_in2" label="Requested / income">
+        <inputExpression id="reviewFlags_in2_expr" typeRef="number">
+          <text>requestedAmount / annualIncome</text>
+        </inputExpression>
+      </input>
+      <input id="reviewFlags_in3" label="Requested amount">
+        <inputExpression id="reviewFlags_in3_expr" typeRef="number">
+          <text>requestedAmount</text>
+        </inputExpression>
+      </input>
+      <output id="reviewFlags_out1" label="Flag" name="reviewFlags" typeRef="string" />
+      <rule id="reviewFlags_rule1">
+        <description>Self-employed: ask for proof of income</description>
+        <inputEntry id="reviewFlags_r1_i1">
+          <text>"SELF_EMPLOYED"</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r1_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r1_i3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="reviewFlags_r1_o1">
+          <text>"INCOME_PROOF"</text>
+        </outputEntry>
+      </rule>
+      <rule id="reviewFlags_rule2">
+        <description>Unemployed or a student: ask where the income comes from</description>
+        <inputEntry id="reviewFlags_r2_i1">
+          <text>"UNEMPLOYED", "STUDENT"</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r2_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r2_i3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="reviewFlags_r2_o1">
+          <text>"INCOME_SOURCE_CHECK"</text>
+        </outputEntry>
+      </rule>
+      <rule id="reviewFlags_rule3">
+        <description>Any other status, or none, is not understood: ask</description>
+        <inputEntry id="reviewFlags_r3_i1">
+          <text>not("EMPLOYED", "SELF_EMPLOYED", "UNEMPLOYED", "STUDENT", "RETIRED")</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r3_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r3_i3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="reviewFlags_r3_o1">
+          <text>"UNKNOWN_EMPLOYMENT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="reviewFlags_rule4">
+        <description>The request is more than half of a year's income</description>
+        <inputEntry id="reviewFlags_r4_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r4_i2">
+          <text>&gt; 0.5</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r4_i3">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="reviewFlags_r4_o1">
+          <text>"LARGE_REQUEST"</text>
+        </outputEntry>
+      </rule>
+      <rule id="reviewFlags_rule5">
+        <description>A large absolute amount</description>
+        <inputEntry id="reviewFlags_r5_i1">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r5_i2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="reviewFlags_r5_i3">
+          <text>&gt; 50000</text>
+        </inputEntry>
+        <outputEntry id="reviewFlags_r5_o1">
+          <text>"HIGH_AMOUNT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="creditOffer" name="Credit offer">
+    <informationRequirement id="creditOffer_needs_eligibility">
+      <requiredDecision href="#eligibility" />
+    </informationRequirement>
+    <informationRequirement id="creditOffer_needs_riskBand">
+      <requiredDecision href="#riskBand" />
+    </informationRequirement>
+    <informationRequirement id="creditOffer_needs_reviewFlags">
+      <requiredDecision href="#reviewFlags" />
+    </informationRequirement>
+    <informationRequirement id="creditOffer_needs_requestedAmount">
+      <requiredInput href="#requestedAmount" />
+    </informationRequirement>
+    <informationRequirement id="creditOffer_needs_annualIncome">
+      <requiredInput href="#annualIncome" />
+    </informationRequirement>
+    <variable id="creditOffer_variable" name="creditOffer" />
+    <literalExpression id="creditOffer_expression">
+      <text>if eligibility.decision = "APPROVE" then
+  {
+    decision: "APPROVE",
+    reason: eligibility.reason,
+    amount: floor(min([requestedAmount, annualIncome * (if riskBand = "A" then 0.5 else 0.3), 100000]) / 100) * 100,
+    needsReview: count(reviewFlags) &gt; 0,
+    reviewFlags: reviewFlags
+  }
+else
+  {
+    decision: eligibility.decision,
+    reason: eligibility.reason,
+    amount: 0,
+    needsReview: eligibility.decision = "REFER",
+    reviewFlags: reviewFlags
+  }</text>
+    </literalExpression>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_creditEligibility">
+      <dmndi:DMNShape id="DMNShape_creditOffer" dmnElementRef="creditOffer">
+        <dc:Bounds height="80" width="180" x="460" y="30" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_eligibility" dmnElementRef="eligibility">
+        <dc:Bounds height="80" width="180" x="460" y="190" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_reviewFlags" dmnElementRef="reviewFlags">
+        <dc:Bounds height="80" width="180" x="860" y="190" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_riskBand" dmnElementRef="riskBand">
+        <dc:Bounds height="80" width="180" x="140" y="190" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_debtToIncome" dmnElementRef="debtToIncome">
+        <dc:Bounds height="80" width="180" x="260" y="350" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_age" dmnElementRef="age">
+        <dc:Bounds height="45" width="125" x="200" y="100" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_hasRecentDefault" dmnElementRef="hasRecentDefault">
+        <dc:Bounds height="45" width="125" x="200" y="20" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_creditScore" dmnElementRef="creditScore">
+        <dc:Bounds height="45" width="125" x="20" y="350" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_monthlyDebtPayments" dmnElementRef="monthlyDebtPayments">
+        <dc:Bounds height="45" width="125" x="280" y="480" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_annualIncome" dmnElementRef="annualIncome">
+        <dc:Bounds height="45" width="125" x="520" y="350" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_requestedAmount" dmnElementRef="requestedAmount">
+        <dc:Bounds height="45" width="125" x="700" y="430" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_employmentStatus" dmnElementRef="employmentStatus">
+        <dc:Bounds height="45" width="125" x="1000" y="350" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="DMNEdge_riskBand_needs_creditScore" dmnElementRef="riskBand_needs_creditScore">
+        <di:waypoint x="106" y="350" />
+        <di:waypoint x="189" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_debtToIncome_needs_annualIncome" dmnElementRef="debtToIncome_needs_annualIncome">
+        <di:waypoint x="520" y="377" />
+        <di:waypoint x="440" y="383" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_debtToIncome_needs_monthlyDebtPayments" dmnElementRef="debtToIncome_needs_monthlyDebtPayments">
+        <di:waypoint x="344" y="480" />
+        <di:waypoint x="347" y="430" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_riskBand" dmnElementRef="eligibility_needs_riskBand">
+        <di:waypoint x="320" y="230" />
+        <di:waypoint x="460" y="230" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_debtToIncome" dmnElementRef="eligibility_needs_debtToIncome">
+        <di:waypoint x="400" y="350" />
+        <di:waypoint x="500" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_age" dmnElementRef="eligibility_needs_age">
+        <di:waypoint x="323" y="145" />
+        <di:waypoint x="460" y="196" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_annualIncome" dmnElementRef="eligibility_needs_annualIncome">
+        <di:waypoint x="577" y="350" />
+        <di:waypoint x="559" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_requestedAmount" dmnElementRef="eligibility_needs_requestedAmount">
+        <di:waypoint x="741" y="430" />
+        <di:waypoint x="588" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_eligibility_needs_hasRecentDefault" dmnElementRef="eligibility_needs_hasRecentDefault">
+        <di:waypoint x="297" y="65" />
+        <di:waypoint x="489" y="190" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_reviewFlags_needs_employmentStatus" dmnElementRef="reviewFlags_needs_employmentStatus">
+        <di:waypoint x="1045" y="350" />
+        <di:waypoint x="982" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_reviewFlags_needs_requestedAmount" dmnElementRef="reviewFlags_needs_requestedAmount">
+        <di:waypoint x="781" y="430" />
+        <di:waypoint x="916" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_reviewFlags_needs_annualIncome" dmnElementRef="reviewFlags_needs_annualIncome">
+        <di:waypoint x="641" y="350" />
+        <di:waypoint x="860" y="265" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_creditOffer_needs_eligibility" dmnElementRef="creditOffer_needs_eligibility">
+        <di:waypoint x="550" y="190" />
+        <di:waypoint x="550" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_creditOffer_needs_riskBand" dmnElementRef="creditOffer_needs_riskBand">
+        <di:waypoint x="310" y="190" />
+        <di:waypoint x="470" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_creditOffer_needs_reviewFlags" dmnElementRef="creditOffer_needs_reviewFlags">
+        <di:waypoint x="860" y="194" />
+        <di:waypoint x="640" y="106" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_creditOffer_needs_requestedAmount" dmnElementRef="creditOffer_needs_requestedAmount">
+        <di:waypoint x="769" y="430" />
+        <di:waypoint x="800" y="330" />
+        <di:waypoint x="800" y="120" />
+        <di:waypoint x="640" y="88" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_creditOffer_needs_annualIncome" dmnElementRef="creditOffer_needs_annualIncome">
+        <di:waypoint x="625" y="350" />
+        <di:waypoint x="720" y="300" />
+        <di:waypoint x="720" y="70" />
+        <di:waypoint x="640" y="70" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

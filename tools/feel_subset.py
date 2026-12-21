@@ -21,10 +21,17 @@ literals `[1, 2]`, context literals `{a: 1}`, a filter `list[condition]` that as
 lets a context element's keys be read by name), a literal index `list[1]` (the first element; a negative index counts
 from the end), and `count(list)`. A filter on null is null; a filter on anything else that is not a list is outside the
 slice. Older snapshot folders keep the copy of this file they had on their day.
+
+Day 25 added the numbers a decision needs, from the 8.10 numeric and list function pages: `floor(n)` (rounds toward
+minus infinity) and `min` / `max`, which take one list or a sequence of values (`min([1, 2])`, `min(1, 2)`). The
+elements have to be all numbers or all strings; anything else, an empty list, or a null element gives null (that
+last part is my reading: the pages do not say). Numbers are Python ints and floats here, while the engine uses
+decimals (the data types page lists java.math.BigDecimal), so tests keep to values both represent exactly.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -236,8 +243,9 @@ class _Parser:
                     self.take()
                     args.append(self.expression())
                 self.expect("op", ")")
-                if len(args) != _FUNCTIONS[value]:
-                    raise FeelSubsetError(f"{value}() takes {_FUNCTIONS[value]} argument(s) in {self.text!r}")
+                arity = _FUNCTIONS[value]
+                if arity is not None and len(args) != arity:  # None: one or more, a list or a sequence
+                    raise FeelSubsetError(f"{value}() takes {arity} argument(s) in {self.text!r}")
                 return ("call", value, args)
             if value in KEYWORDS:
                 raise FeelSubsetError(f"keyword {value!r} not supported here in {self.text!r}")
@@ -245,7 +253,7 @@ class _Parser:
         raise FeelSubsetError(f"unexpected {value!r} in {self.text!r}")
 
 
-_FUNCTIONS = {"not": 1, "is defined": 1, "get or else": 2, "count": 1}
+_FUNCTIONS = {"not": 1, "is defined": 1, "get or else": 2, "count": 1, "floor": 1, "min": None, "max": None}
 _TYPES = {"number", "string", "boolean", "list", "context", "Any"}
 
 
@@ -349,6 +357,13 @@ def _eval(node, variables: dict[str, Any]) -> Any:
         return args[0] is not None
     if node[1] == "count":
         return len(args[0]) if isinstance(args[0], list) else None
+    if node[1] == "floor":
+        return math.floor(args[0]) if _kind(args[0]) == "number" else None
+    if node[1] in ("min", "max"):
+        items = args[0] if len(args) == 1 and isinstance(args[0], list) else args
+        if not items or len({_kind(item) for item in items}) != 1 or _kind(items[0]) not in ("number", "string"):
+            return None
+        return min(items) if node[1] == "min" else max(items)
     return args[0] if args[0] is not None else args[1]  # get or else
 
 

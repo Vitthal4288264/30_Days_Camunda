@@ -328,3 +328,42 @@ def test_count_of_a_list():
     assert evaluate("= count(rows) = 0", {"rows": []}) is True
     assert evaluate("= count(missing)") is None
     assert evaluate("= count(5)") is None
+
+
+# ---- Day 25: floor, min and max ------------------------------------------------------------------
+
+
+def test_floor_rounds_a_number_down_and_gives_null_for_anything_else():
+    assert evaluate("= floor(12345.67 / 100) * 100") == 12300
+    assert evaluate("= floor(-1.5)") == -2
+    assert evaluate("= floor(3)") == 3
+    assert evaluate('= floor("3")') is None
+    assert evaluate("= floor(missing)") is None
+
+
+def test_min_and_max_take_a_list_or_several_arguments():
+    assert evaluate("= min([4, 2, 9])") == 2
+    assert evaluate("= max([4, 2, 9])") == 9
+    assert evaluate("= min(4, 2, 9)") == 2
+    assert evaluate("= max(4, 2, 9)") == 9
+    assert evaluate("= min(7)") == 7
+    assert evaluate("= min(rows)", {"rows": [3, 1, 2]}) == 1
+
+
+def test_min_and_max_of_nothing_useful_are_null():
+    assert evaluate("= min([])") is None
+    assert evaluate("= max([1, null, 3])") is None  # a null element: the result is null (my reading)
+    assert evaluate('= max([1, "a"])') is None       # mixed types
+    assert evaluate("= min(missing)") is None
+
+
+def test_min_and_max_compare_text_when_every_element_is_text():
+    assert evaluate('= min(["b", "a"])') == "a"
+    assert evaluate('= max("b", "a")') == "b"
+
+
+def test_floor_takes_one_argument_and_min_needs_at_least_one():
+    with pytest.raises(FeelSubsetError):
+        evaluate("= floor(1, 2)")
+    with pytest.raises(FeelSubsetError):
+        evaluate("= min()")

@@ -1,0 +1,233 @@
+{
+  "about": "Sample credit applications for the day 25 decision credit-eligibility model. 'expected' is what the stand-in tools/dmn_subset.py gives; it is not an answer from a Camunda cluster.",
+  "applications": [
+    {
+      "name": "solid-employee",
+      "why": "band B, debt 20 percent, a modest request: approved at the band B limit of 30 percent of income",
+      "variables": {
+        "creditScore": 720,
+        "annualIncome": 60000,
+        "monthlyDebtPayments": 1000,
+        "age": 34,
+        "hasRecentDefault": false,
+        "requestedAmount": 20000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "APPROVE",
+        "reason": "WITHIN_POLICY",
+        "amount": 18000,
+        "needsReview": false,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "top-band-large-request",
+      "why": "band A gets 50 percent of income as the limit; a request above half of income is flagged for a look",
+      "variables": {
+        "creditScore": 790,
+        "annualIncome": 80000,
+        "monthlyDebtPayments": 1000,
+        "age": 41,
+        "hasRecentDefault": false,
+        "requestedAmount": 45000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "APPROVE",
+        "reason": "WITHIN_POLICY",
+        "amount": 40000,
+        "needsReview": true,
+        "reviewFlags": [
+          "LARGE_REQUEST"
+        ]
+      }
+    },
+    {
+      "name": "self-employed",
+      "why": "approved, but proof of income is asked for",
+      "variables": {
+        "creditScore": 700,
+        "annualIncome": 50000,
+        "monthlyDebtPayments": 500,
+        "age": 29,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "SELF_EMPLOYED"
+      },
+      "expected": {
+        "decision": "APPROVE",
+        "reason": "WITHIN_POLICY",
+        "amount": 10000,
+        "needsReview": true,
+        "reviewFlags": [
+          "INCOME_PROOF"
+        ]
+      }
+    },
+    {
+      "name": "under-age",
+      "why": "17 years old",
+      "variables": {
+        "creditScore": 750,
+        "annualIncome": 30000,
+        "monthlyDebtPayments": 0,
+        "age": 17,
+        "hasRecentDefault": false,
+        "requestedAmount": 5000,
+        "employmentStatus": "STUDENT"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "UNDER_AGE",
+        "amount": 0,
+        "needsReview": false,
+        "reviewFlags": [
+          "INCOME_SOURCE_CHECK"
+        ]
+      }
+    },
+    {
+      "name": "no-income",
+      "why": "no income at all: the debt ratio does not exist",
+      "variables": {
+        "creditScore": 720,
+        "annualIncome": 0,
+        "monthlyDebtPayments": 0,
+        "age": 40,
+        "hasRecentDefault": false,
+        "requestedAmount": 5000,
+        "employmentStatus": "UNEMPLOYED"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "NO_INCOME",
+        "amount": 0,
+        "needsReview": false,
+        "reviewFlags": [
+          "INCOME_SOURCE_CHECK"
+        ]
+      }
+    },
+    {
+      "name": "recent-default",
+      "why": "everything else is fine",
+      "variables": {
+        "creditScore": 780,
+        "annualIncome": 90000,
+        "monthlyDebtPayments": 500,
+        "age": 45,
+        "hasRecentDefault": true,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "RECENT_DEFAULT",
+        "amount": 0,
+        "needsReview": false,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "band-d",
+      "why": "a score below 620",
+      "variables": {
+        "creditScore": 580,
+        "annualIncome": 60000,
+        "monthlyDebtPayments": 500,
+        "age": 38,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "RISK_BAND_D",
+        "amount": 0,
+        "needsReview": false,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "invalid-score",
+      "why": "a score above the 850 scale is a data error: a person looks",
+      "variables": {
+        "creditScore": 900,
+        "annualIncome": 60000,
+        "monthlyDebtPayments": 500,
+        "age": 38,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REFER",
+        "reason": "INVALID_SCORE",
+        "amount": 0,
+        "needsReview": true,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "debt-too-high",
+      "why": "debt is 48 percent of income",
+      "variables": {
+        "creditScore": 720,
+        "annualIncome": 50000,
+        "monthlyDebtPayments": 2000,
+        "age": 36,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REJECT",
+        "reason": "DEBT_TOO_HIGH",
+        "amount": 0,
+        "needsReview": false,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "debt-near-limit",
+      "why": "debt is 38.4 percent of income: between the approval and the rejection line",
+      "variables": {
+        "creditScore": 720,
+        "annualIncome": 50000,
+        "monthlyDebtPayments": 1600,
+        "age": 36,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REFER",
+        "reason": "DEBT_NEAR_LIMIT",
+        "amount": 0,
+        "needsReview": true,
+        "reviewFlags": []
+      }
+    },
+    {
+      "name": "band-c",
+      "why": "a middling score goes to a person",
+      "variables": {
+        "creditScore": 650,
+        "annualIncome": 60000,
+        "monthlyDebtPayments": 500,
+        "age": 50,
+        "hasRecentDefault": false,
+        "requestedAmount": 10000,
+        "employmentStatus": "EMPLOYED"
+      },
+      "expected": {
+        "decision": "REFER",
+        "reason": "RISK_BAND_C",
+        "amount": 0,
+        "needsReview": true,
+        "reviewFlags": []
+      }
+    }
+  ]
+}

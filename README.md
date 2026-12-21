@@ -17,7 +17,7 @@ python tools/validate_bpmn.py                      # structural checks on every 
 pytest -q                                          # the whole root test suite, no cluster needed
 ```
 
-Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-24 && python -m pytest -q`.
+Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-25 && python -m pytest -q`.
 
 Optional tracks:
 
@@ -26,13 +26,14 @@ cd java && mvn -q test                              # Java track, JDK 21, needs 
 cd python && pip install -e ".[dev]" && pytest -q   # Python track
 ```
 
-To try a model on a real cluster (documented, not run by the checks above): start Camunda 8 Run for 8.10 locally as described in [the day 7 notes](docs/day07_deploy_and_troubleshoot.md) (Operate at `http://localhost:8080/operate`), then use `tools/camunda_ops.py` (`deploy`, `start`, `publish`, `incidents`) and, for day 24, `tools/publish_payment_message.py`. Settings come from environment variables; copy `.env.example` to `.env` and load it. Add `--dry-run` to `deploy` or to the day 24 script to see the request without sending it.
+To try a model on a real cluster (documented, not run by the checks above): start Camunda 8 Run for 8.10 locally as described in [the day 7 notes](docs/day07_deploy_and_troubleshoot.md) (Operate at `http://localhost:8080/operate`), then use `tools/camunda_ops.py` (`deploy`, `start`, `publish`, `incidents`) and, for days 24 and 25, `tools/publish_payment_message.py` and `tools/evaluate_decision.py`. Settings come from environment variables; copy `.env.example` to `.env` and load it. Add `--dry-run` to `deploy` or to the day 24 and 25 scripts to see the request without sending it.
 
 ## Check it
 
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 24 (with the validator's rules for call activities, subprocesses, multi-instance activities and messages, the input generator of day 23, and the publish-message script and the message correlation walk of day 24), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
+python tools/validate_dmn.py    # structural checks on every decision model in bpmn/ and Day-*/
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 25 (with the validator's rules for call activities, subprocesses, multi-instance activities, messages and business rule tasks, the input generator of day 23, the publish-message script and the message correlation walk of day 24, and the DMN validator, the decision stand-in and the credit eligibility rules of day 25), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
 ```
 
 ```bash
@@ -42,6 +43,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To open the day 25 credit eligibility decision (a DMN model with a UNIQUE table of score bands, a FIRST table of 12 eligibility rules whose only approval needs every condition, a COLLECT table of review flags and a literal expression that builds the offer) and the process that calls it, see [the day 25 notes](docs/day25_credit_eligibility.md). `python tools/dmn_subset.py bpmn/day25_credit_eligibility.dmn creditOffer --vars-file tools/credit_applications.json:band-c` runs a decision in a small stand-in written for this repo (it is not Camunda's engine), `python tools/evaluate_decision.py creditOffer --application tools/credit_applications.json:band-c --dry-run` shows the request for a cluster, and `python tools/camunda_ops.py deploy --dry-run bpmn/day25_credit_eligibility.dmn bpmn/day25_credit_check.bpmn` shows the deployment. Nothing was run against a cluster.
 
 To open the day 24 payment confirmation model (an event-based gateway that waits for a `payment-confirmed` message, a `payment-failed` message or a 30 minute timer, with the correlation key `= paymentId` and output mappings that keep a message from replacing the order's variables), see [the day 24 notes](docs/day24_payment_confirmation.md). `python tools/publish_payment_message.py confirmed PAY-1001-1 --provider-reference PSP-8841 --amount 99.90 --currency EUR --dry-run` shows the message the script would publish, and `python tools/camunda_ops.py deploy --dry-run bpmn/day24_payment_confirmation.bpmn` shows the deployment. Nothing was run against a cluster.
 
@@ -105,7 +108,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 22 | [Call activities, embedded and event subprocesses: reusable customer onboarding](docs/day22_onboarding_subprocesses.md) | done |
 | 23 | [Multi-instance: 100 customer verifications, parallel and sequential, completion conditions](docs/day23_multi_instance_batch.md) | done |
 | 24 | [Message correlation: asynchronous payment confirmation, correlation keys, buffering, publish-message script](docs/day24_payment_confirmation.md) | done |
-| 25 | DMN: credit eligibility | |
+| 25 | [DMN decision tables, advanced FEEL, business rules: credit eligibility engine, hit policies, a stand-in decision engine](docs/day25_credit_eligibility.md) | done |
 | 26 | Compensation: cancellation and refund | |
 | 27 | Security: OAuth2, RBAC, multi-tenancy | |
 | 28 | Operations: Operate, Optimize, monitoring | |

@@ -85,8 +85,22 @@ def test_the_notes_live_once_in_docs_and_the_snapshot_readme_links_to_them():
 
 
 def test_snapshot_tools_are_the_cumulative_ones():
-    for name in ("validate_bpmn.py", "feel_subset.py", "camunda_ops.py", "publish_payment_message.py"):
+    for name in ("camunda_ops.py", "publish_payment_message.py"):
         assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes(), name
+
+
+def test_snapshot_stand_in_and_validator_still_agree_with_the_current_ones():
+    """Day 25 grew feel_subset.py (floor, min, max) and validate_bpmn.py (business rule tasks), so the day 24 copies
+    are no longer byte-identical to tools/. A snapshot is the work as of its day: the old copies must still load and
+    agree with the current ones on what that day used them for."""
+    from snapshot_helpers import assert_old_stand_in_still_agrees, load_module
+    from validate_bpmn import validate_bpmn as current
+
+    assert_old_stand_in_still_agrees(SNAPSHOT)
+    old = load_module(SNAPSHOT / "validate_bpmn.py", "old_validate_bpmn_day24")
+    for name in MODELS:
+        source = Path("bpmn", name).read_text(encoding="utf-8")
+        assert old.validate_bpmn(source) == current(source) == [], name
 
 
 def test_snapshot_tests_are_the_day_24_tests_with_only_the_model_folder_changed():
