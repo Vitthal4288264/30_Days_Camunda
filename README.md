@@ -4,6 +4,30 @@ One small, verified piece of work per day for 30 days: BPMN and DMN models, a Ja
 
 The day-by-day plan is in [PLAN.md](PLAN.md). Machine-readable progress is in `progress.json`. Notes for each day are in `docs/`. Each day also has a self-contained snapshot folder, `Day-1`, `Day-2` and so on, with its own README.
 
+## Run it locally
+
+You need Python 3.10 or later and git. JDK 21 and Maven are only for the Java track (days 8 to 14). No Camunda cluster is needed for the checks.
+
+```bash
+git clone https://github.com/Vitthal4288264/30_Days_Camunda.git
+cd 30_Days_Camunda
+python3 -m venv .venv && . .venv/bin/activate     # optional
+pip install pytest pyyaml
+python tools/validate_bpmn.py                      # structural checks on every model
+pytest -q                                          # the whole root test suite, no cluster needed
+```
+
+Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-24 && python -m pytest -q`.
+
+Optional tracks:
+
+```bash
+cd java && mvn -q test                              # Java track, JDK 21, needs Maven Central
+cd python && pip install -e ".[dev]" && pytest -q   # Python track
+```
+
+To try a model on a real cluster (documented, not run by the checks above): start Camunda 8 Run for 8.10 locally as described in [the day 7 notes](docs/day07_deploy_and_troubleshoot.md) (Operate at `http://localhost:8080/operate`), then use `tools/camunda_ops.py` (`deploy`, `start`, `publish`, `incidents`) and, for day 24, `tools/publish_payment_message.py`. Settings come from environment variables; copy `.env.example` to `.env` and load it. Add `--dry-run` to `deploy` or to the day 24 script to see the request without sending it.
+
 ## Check it
 
 ```bash
