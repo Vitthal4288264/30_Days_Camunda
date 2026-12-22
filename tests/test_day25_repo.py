@@ -11,7 +11,7 @@ SNAPSHOT = Path("Day-25")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MODELS = ["day25_credit_eligibility.dmn", "day25_credit_check.bpmn"]
 PICTURES = ["day25_credit_eligibility_drd.png", "day25_eligibility_table.png", "day25_credit_check.png"]
-TOOLS = ["dmn_subset.py", "validate_dmn.py", "validate_bpmn.py", "feel_subset.py", "evaluate_decision.py",
+TOOLS = ["dmn_subset.py", "validate_dmn.py", "feel_subset.py", "evaluate_decision.py",
          "camunda_ops.py", "credit_applications.json"]
 
 
@@ -106,6 +106,21 @@ def test_snapshot_tools_are_the_cumulative_ones(name):
     assert (SNAPSHOT / name).read_bytes() == Path("tools", name).read_bytes(), name
 
 
+def test_snapshot_validator_still_agrees_with_the_current_one():
+    """Day 26 grew validate_bpmn.py (compensation and escalation rules), so the day 25 copy is no longer byte-identical
+    to tools/. A snapshot is the work as of its day: the old copy must still load and agree with the current one on
+    the models of that day."""
+    from snapshot_helpers import load_module
+    from validate_bpmn import validate_bpmn as current
+
+    old = load_module(SNAPSHOT / "validate_bpmn.py", "old_validate_bpmn_day25")
+    for name in MODELS:
+        if name.endswith(".bpmn"):
+            source = Path("bpmn", name).read_text(encoding="utf-8")
+            assert old.validate_bpmn(source) == current(source) == [], name
+    assert (SNAPSHOT / "validate_bpmn.py").exists()
+
+
 def test_the_notes_live_once_in_docs_and_the_snapshot_readme_links_to_them():
     """Fewer documents: the snapshot holds a short README that points at docs/, not a second copy of the notes."""
     assert not (SNAPSHOT / DOC.name).exists()
@@ -128,7 +143,7 @@ def test_snapshot_readme_has_the_standard_sections():
     for heading in ("## What was built", "## How to open or run it", "## What I learned", "## Not verified yet"):
         assert heading in text, heading
     assert "Documented, not executed" in text or "documented, not executed" in text
-    for name in MODELS + TOOLS:
+    for name in MODELS + TOOLS + ["validate_bpmn.py"]:
         assert name in text, name
 
 

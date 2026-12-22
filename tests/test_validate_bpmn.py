@@ -74,8 +74,15 @@ def test_subprocess_is_checked_in_its_own_scope():
 
 
 def test_compensation_handler_may_have_no_flows():
-    handler = '<bpmn:serviceTask id="undo" isForCompensation="true"/>'
-    assert validate_bpmn(VALID.replace("</bpmn:process>", handler + "</bpmn:process>")) == []
+    """A handler is wired by an association from a compensation boundary event, so it needs no sequence flow.
+    Day 26 made the validator stricter: a handler nobody points at is reported (see tests/test_day26_*)."""
+    handler = (
+        '<bpmn:boundaryEvent id="comp" attachedToRef="t"><bpmn:compensateEventDefinition/></bpmn:boundaryEvent>'
+        '<bpmn:serviceTask id="undo" isForCompensation="true"/>'
+        '<bpmn:association id="assoc" associationDirection="One" sourceRef="comp" targetRef="undo"/>'
+    )
+    source = VALID.replace("</bpmn:process>", handler + "</bpmn:process>")
+    assert validate_bpmn(source) == []
 
 
 def test_every_model_in_the_repo_is_valid():

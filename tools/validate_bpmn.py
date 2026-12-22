@@ -67,7 +67,9 @@ def _check_scope(scope: ET.Element, where: str, problems: list[str]) -> None:
             continue  # compensation handlers are wired by association, not flows
         if kind not in ("startEvent", "boundaryEvent") and not incoming[node_id]:
             problems.append(f"{where}: '{node_id}' ({kind}) has no incoming flow")
-        compensates = any(_local(c.tag) == "compensateEventDefinition" for c in el)
+        # Only a compensation boundary event has no outgoing flow (it points at its handler by association). A
+        # compensation throw event is part of the flow like any other element.
+        compensates = kind == "boundaryEvent" and any(_local(c.tag) == "compensateEventDefinition" for c in el)
         if kind != "endEvent" and not outgoing[node_id] and not compensates:
             problems.append(f"{where}: '{node_id}' ({kind}) has no outgoing flow")
         if kind in ("exclusiveGateway", "inclusiveGateway") and outgoing[node_id] > 1:
@@ -401,6 +403,110 @@ def _check_business_rule_tasks(root: ET.Element, problems: list[str]) -> None:
             problems.append(f"businessRuleTask '{task_id}' uses bindingType versionTag without a versionTag")
 
 
+def _scope_of(event: ET.Element, parents: dict[ET.Element, ET.Element]) -> ET.Element:
+    """The scope a compensation throw event broadcasts in: the scope around it, and for an event subprocess the
+    scope around that (8.10 compensation events page: an event subprocess "can specify an activity or broadcast the
+    compensation within the outer scope of the event subprocess")."""
+    scope = parents[event]
+    while _is_event_subprocess(scope) and scope in parents:
+        scope = parents[scope]
+    return scope
+
+
+def _check_compensation(root: ET.Element, problems: list[str]) -> None:
+    """8.10 compensation events and compensation pages.
+
+    A compensation boundary event is attached to an activity and points at its handler by an association, not by a
+    sequence flow. A handler is an activity with isForCompensation. Each activity supports one compensation boundary
+    event (the page says a second one deploys fine and is ignored, so it is a modelling slip). A compensation throw
+    event may name an activity (activityRef) that has a compensation boundary event in the same scope; without one it
+    broadcasts, and a broadcast into a scope that holds nothing to undo does nothing. That last rule is mine: the
+    pages do not call it an error, but a throw event that undoes nothing is almost always a wrong scope.
+    """
+    parents = {child: parent for parent in root.iter() for child in parent}
+    by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
+    associations = [el for el in root.iter() if _local(el.tag) == "association"]
+    flows = [el for el in root.iter() if _local(el.tag) == "sequenceFlow"]
+    boundaries = [el for el in root.iter() if _local(el.tag) == "boundaryEvent" and _has_child(el, "compensateEventDefinition")]
+    boundary_ids = {b.get("id") for b in boundaries}
+    per_host = Counter(b.get("attachedToRef") for b in boundaries)
+    for host, count in per_host.items():
+        if count > 1:
+            problems.append(f"activity '{host}' has {count} compensation boundary events, the engine uses only one")
+    for boundary in boundaries:
+        bid = boundary.get("id")
+        if any(f.get("sourceRef") == bid for f in flows):
+            problems.append(f"compensation boundary event '{bid}' must not have an outgoing sequence flow, only an association")
+        leaving = [a for a in associations if a.get("sourceRef") == bid]
+        if len(leaving) != 1:
+            problems.append(f"compensation boundary event '{bid}' needs exactly one association to its handler, it has {len(leaving)}")
+            continue
+        handler = by_id.get(leaving[0].get("targetRef"))
+        if handler is None or _local(handler.tag) not in ACTIVITIES or handler.get("isForCompensation") != "true":
+            problems.append(f"the association of compensation boundary event '{bid}' must end at an activity with isForCompensation")
+    for el in root.iter():
+        if el.get("isForCompensation") != "true":
+            continue
+        hid = el.get("id")
+        if _local(el.tag) not in ACTIVITIES:
+            problems.append(f"'{hid}' has isForCompensation but is not an activity")
+            continue
+        sources = [a.get("sourceRef") for a in associations if a.get("targetRef") == hid]
+        compensating = [s for s in sources if s in boundary_ids]
+        if len(compensating) != 1:
+            problems.append(f"compensation handler '{hid}' must be the target of exactly one association from a compensation "
+                            f"boundary event, it is the target of {len(compensating)}")
+        if any(f.get("sourceRef") == hid or f.get("targetRef") == hid for f in flows):
+            problems.append(f"compensation handler '{hid}' must not have sequence flows")
+    compensable_hosts = {b.get("attachedToRef") for b in boundaries}
+    for throw in (el for el in root.iter() if _local(el.tag) in ("intermediateThrowEvent", "endEvent")):
+        definition = next((c for c in throw if _local(c.tag) == "compensateEventDefinition"), None)
+        if definition is None:
+            continue
+        tid, ref = throw.get("id"), definition.get("activityRef")
+        scope = _scope_of(throw, parents)
+        if ref:
+            target = by_id.get(ref)
+            if target is None or _local(target.tag) not in ACTIVITIES:
+                problems.append(f"compensation throw event '{tid}' refers to unknown activity '{ref}'")
+            elif parents.get(target) is not scope:
+                problems.append(f"compensation throw event '{tid}' refers to '{ref}', which is not in the same scope")
+            elif ref not in compensable_hosts:
+                problems.append(f"compensation throw event '{tid}' refers to '{ref}', which has no compensation boundary event")
+        elif not any(host in {e.get("id") for e in scope.iter()} for host in compensable_hosts):
+            problems.append(f"compensation throw event '{tid}' broadcasts in a scope with no compensation boundary event, "
+                            "so it undoes nothing")
+
+
+def _check_escalations_are_caught(root: ET.Element, problems: list[str]) -> None:
+    """8.10 escalation events page: an escalation that no catch event matches "will not be caught. Unlike with error
+    events, no incident is raised. The process will continue without escalating." A misspelt code therefore fails
+    silently, so a throw event with a fixed code needs a boundary event or event subprocess start event for that
+    code (or a catch-all) somewhere in the same process. Throw events whose code is an expression are skipped.
+    What happens across a call activity is not on the page, so a catch in another process does not count (my rule)."""
+    by_id = {el.get("id"): el for el in root.iter() if el.get("id")}
+    for process in (el for el in root if _local(el.tag) == "process"):
+        caught: set[str | None] = set()
+        for el in process.iter():
+            definition = next((c for c in el if _local(c.tag) == "escalationEventDefinition"), None)
+            if definition is None:
+                continue
+            is_catch = _local(el.tag) == "boundaryEvent" or (_local(el.tag) == "startEvent")
+            if is_catch:
+                target = by_id.get(definition.get("escalationRef"))
+                caught.add(target.get("escalationCode") if target is not None else None)
+        for el in process.iter():
+            definition = next((c for c in el if _local(c.tag) == "escalationEventDefinition"), None)
+            if definition is None or _local(el.tag) not in ("intermediateThrowEvent", "endEvent"):
+                continue
+            target = by_id.get(definition.get("escalationRef"))
+            code = target.get("escalationCode") if target is not None else None
+            if code is None or code.startswith("=") or None in caught or code in caught:
+                continue
+            problems.append(f"escalation '{code}' thrown by '{el.get('id')}' is not caught anywhere in process "
+                            f"'{process.get('id')}', so it would do nothing and raise no incident")
+
+
 VARIABLE_NAME = re.compile(r"^[^\W\d]\w*$")
 
 
@@ -525,6 +631,8 @@ def validate_bpmn(source: str) -> list[str]:
     _check_call_activities(root, problems)
     _check_business_rule_tasks(root, problems)
     _check_multi_instance(root, problems)
+    _check_compensation(root, problems)
+    _check_escalations_are_caught(root, problems)
     _check_expressions_and_mappings(root, problems)
     return problems
 
