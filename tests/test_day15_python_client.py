@@ -58,6 +58,8 @@ def test_env_example_lists_every_variable_the_settings_read_and_holds_no_secret(
     assignments = {line.split("=", 1)[0]: line.split("=", 1)[1] for line in lines if re.match(r"^[A-Z_]+=", line)}
     # LOAD_ENVFILE is refused by the settings, so the example does not offer it; the other names are all listed.
     expected = read - {"CAMUNDA_LOAD_ENVFILE", "ZEEBE_REST_ADDRESS", "CAMUNDA_CLIENT_AUTH_CLIENTID", "CAMUNDA_CLIENT_AUTH_CLIENTSECRET"}
+    # Day 27: the code always sets the disk cache flag for the SDK, so it is not a variable to configure.
+    expected -= {"CAMUNDA_TOKEN_DISK_CACHE_DISABLE"}
     assert expected <= set(assignments), expected - set(assignments)
     for name in ("CAMUNDA_BASIC_AUTH_USERNAME", "CAMUNDA_BASIC_AUTH_PASSWORD", "CAMUNDA_CLIENT_ID", "CAMUNDA_CLIENT_SECRET"):
         assert assignments[name] == "", f"{name} must be empty in the example"
@@ -65,7 +67,11 @@ def test_env_example_lists_every_variable_the_settings_read_and_holds_no_secret(
 
 def test_the_doc_covers_every_variable_the_settings_read():
     text = DOC.read_text(encoding="utf-8")
+    later = Path("docs/day27_security.md").read_text(encoding="utf-8")  # names that came with day 27 are described there
     for name in sorted(_variables_read_by_config()):
+        if name in ("CAMUNDA_TENANT_IDS", "CAMUNDA_TOKEN_DISK_CACHE_DISABLE"):
+            assert f"`{name}`" in later, f"{name} is read by config.py but not described in the day 27 doc"
+            continue
         assert f"`{name}`" in text, f"{name} is read by config.py but not described in the day 15 doc"
 
 

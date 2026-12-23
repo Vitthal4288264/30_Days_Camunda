@@ -87,7 +87,7 @@ jobs:
       - run: mvn -B -ntp -Pintegration test -Dtest='*ProcessTest' -Dsurefire.failIfNoSpecifiedTests=false
         working-directory: java
 
-  # Days 15 to 21: the Python project under python/ (and its Day-15 to Day-21 snapshots) on the oldest Python it supports and a recent one.
+  # Days 15 to 21 and 27: the Python project under python/ (and its Day-15 to Day-21 and Day-27 snapshots) on the oldest Python it supports and a recent one.
   # The tests run the real Camunda Python SDK against a stand-in HTTP server on the loopback interface; there is no
   # Camunda cluster here.
   python-client:
@@ -118,6 +118,8 @@ jobs:
         working-directory: Day-20
       - run: pytest -q
         working-directory: Day-21
+      - run: pytest -q
+        working-directory: Day-27/python
 
   # Day 21: does the Python image build, and does the order application behave as a container? No cluster here, so the
   # workers only retry. The stop must end with exit code 0, which means the drain ran and not a kill.

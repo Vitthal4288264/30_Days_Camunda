@@ -97,6 +97,14 @@ def test_the_snapshot_is_a_self_contained_project():
     today = ("Dockerfile", ".dockerignore", "compose.yaml", "pyproject.toml", ".env.example",
              "tests/test_order_app_mocks.py", "tests/test_deployed_app.py")
     for name in today:
+        if name == ".env.example":
+            # Day 27 added variables and reworded two comments, so python/ is no longer compared byte for byte:
+            # every variable the day 21 file lists must still be listed.
+            def listed(path):
+                return {line.split("=", 1)[0] for line in path.read_text(encoding="utf-8").splitlines()
+                        if re.match(r"^(?:# ?)?[A-Z][A-Z0-9_]*=", line)}
+            assert listed(SNAPSHOT / name) <= listed(PROJECT / name), name
+            continue
         assert (SNAPSHOT / name).read_bytes() == (PROJECT / name).read_bytes(), name
     carried = ("README.md", "tests/conftest.py", "tests/payment_stub.py", "tests/stub_cluster.py",
                "src/camunda30/order_app.py", "src/camunda30/app_settings.py", "tests/test_order_app.py")

@@ -143,7 +143,7 @@ def main(
     source = env if env is not None else os.environ
 
     try:
-        settings = ConnectionSettings.from_environment(env)
+        settings = ConnectionSettings.from_environment(env, secret_files=True)
         stock = parse_stock(source.get(STOCK_SETTING, "").strip() or DEFAULT_STOCK)
     except ConfigurationError as error:
         for problem in error.problems:

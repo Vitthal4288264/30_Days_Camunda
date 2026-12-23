@@ -120,7 +120,7 @@ def main(
     err = stderr if stderr is not None else sys.stderr
 
     try:
-        settings = ConnectionSettings.from_environment(env)
+        settings = ConnectionSettings.from_environment(env, secret_files=True)
     except ConfigurationError as error:
         for problem in error.problems:
             print(f"settings: {problem}", file=err)

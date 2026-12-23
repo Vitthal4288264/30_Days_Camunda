@@ -8,6 +8,7 @@ import io.camunda.client.impl.oauth.OAuthCredentialsProvider;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,6 +51,26 @@ class CamundaClientFactoryTest {
 
         try (CamundaClient client = selfManaged(oidc)) {
             assertInstanceOf(OAuthCredentialsProvider.class, client.getConfiguration().getCredentialsProvider());
+        }
+    }
+
+    @Test
+    void withoutTenantSettingsTheClientKeepsItsOwnDefault() {
+        try (CamundaClient client = selfManaged(new Authentication.None())) {
+            assertEquals("<default>", client.getConfiguration().getDefaultTenantId());
+            assertEquals(List.of("<default>"), client.getConfiguration().getDefaultJobWorkerTenantIds());
+        }
+    }
+
+    @Test
+    void theTenantsOfTheSettingsReachTheClient() {
+        TenantSettings tenants = TenantSettings.load(Map.of(
+                "CAMUNDA_DEFAULT_TENANT_ID", "acme", "CAMUNDA_DEFAULT_JOB_WORKER_TENANT_IDS", "acme,globex"));
+        ConnectionSettings settings = new ConnectionSettings.SelfManaged(REST, GRPC, new Authentication.None());
+
+        try (CamundaClient client = CamundaClientFactory.create(settings, tenants)) {
+            assertEquals("acme", client.getConfiguration().getDefaultTenantId());
+            assertEquals(List.of("acme", "globex"), client.getConfiguration().getDefaultJobWorkerTenantIds());
         }
     }
 

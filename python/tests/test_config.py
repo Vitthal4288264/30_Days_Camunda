@@ -218,7 +218,10 @@ def test_describe_names_the_mode_and_the_non_secret_parts():
 
 
 def test_describe_warns_about_credentials_over_plain_http_except_on_loopback():
-    assert "WARNING" in settings(CAMUNDA_REST_ADDRESS="http://camunda.internal:8080", **BASIC).describe()
+    # Day 27: plain http to another machine is refused unless the operator said the network is trusted, so the warning
+    # is for that case: it stays in the log line of a setup that was allowed on purpose.
+    trusted = {"CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS": "true"}
+    assert "WARNING" in settings(CAMUNDA_REST_ADDRESS="http://camunda.internal:8080", **BASIC, **trusted).describe()
     assert "WARNING" not in settings(CAMUNDA_REST_ADDRESS="http://localhost:8080", **BASIC).describe()
     assert "WARNING" not in settings(CAMUNDA_REST_ADDRESS="https://camunda.example", **BASIC).describe()
     assert "WARNING" not in settings(CAMUNDA_REST_ADDRESS="http://camunda.internal:8080").describe()
@@ -229,6 +232,7 @@ def test_sdk_configuration_holds_exactly_what_each_mode_needs():
         "CAMUNDA_REST_ADDRESS": "http://localhost:8080/v2",
         "CAMUNDA_REST_ADDRESS_EXACT": False,
         "CAMUNDA_AUTH_STRATEGY": "NONE",
+        "CAMUNDA_TOKEN_DISK_CACHE_DISABLE": True,
     }
     assert settings(CAMUNDA_TENANT_ID="t", **BASIC).to_sdk_configuration() == {
         "CAMUNDA_REST_ADDRESS": "http://localhost:8080/v2",
@@ -236,6 +240,7 @@ def test_sdk_configuration_holds_exactly_what_each_mode_needs():
         "CAMUNDA_AUTH_STRATEGY": "BASIC",
         "CAMUNDA_BASIC_AUTH_USERNAME": "demo",
         "CAMUNDA_BASIC_AUTH_PASSWORD": SECRET,
+        "CAMUNDA_TOKEN_DISK_CACHE_DISABLE": True,
         "CAMUNDA_TENANT_ID": "t",
     }
     assert settings(**OAUTH).to_sdk_configuration() == {
@@ -246,4 +251,5 @@ def test_sdk_configuration_holds_exactly_what_each_mode_needs():
         "CAMUNDA_CLIENT_SECRET": SECRET,
         "CAMUNDA_OAUTH_URL": OAUTH["CAMUNDA_OAUTH_URL"],
         "CAMUNDA_TOKEN_AUDIENCE": "zeebe.camunda.io",
+        "CAMUNDA_TOKEN_DISK_CACHE_DISABLE": True,
     }

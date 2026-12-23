@@ -202,7 +202,7 @@ def main(
     problems: list[str] = []
     settings = payment = None
     try:
-        settings = ConnectionSettings.from_environment(env)
+        settings = ConnectionSettings.from_environment(env, secret_files=True)
     except ConfigurationError as error:
         problems.extend(error.problems)
     try:

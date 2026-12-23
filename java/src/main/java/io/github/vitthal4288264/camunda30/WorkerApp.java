@@ -6,6 +6,8 @@ import io.github.vitthal4288264.camunda30.config.CamundaClientFactory;
 import io.github.vitthal4288264.camunda30.config.ConfigurationException;
 import io.github.vitthal4288264.camunda30.config.ConnectionSettings;
 import io.github.vitthal4288264.camunda30.config.EnvironmentSettings;
+import io.github.vitthal4288264.camunda30.config.SecretFiles;
+import io.github.vitthal4288264.camunda30.config.TenantSettings;
 import io.github.vitthal4288264.camunda30.validation.CustomerValidator;
 import io.github.vitthal4288264.camunda30.worker.CustomerValidationWorker;
 
@@ -35,13 +37,16 @@ public final class WorkerApp {
 
     static int run(Map<String, String> env, PrintStream out, PrintStream err) throws InterruptedException {
         ConnectionSettings settings;
+        TenantSettings tenants;
         try {
-            settings = EnvironmentSettings.load(env);
+            Map<String, String> resolved = SecretFiles.resolve(env);
+            settings = EnvironmentSettings.load(resolved);
+            tenants = TenantSettings.load(resolved);
         } catch (ConfigurationException e) {
             err.println("configuration error: " + e.getMessage());
             return BAD_CONFIGURATION;
         }
-        CamundaClient client = CamundaClientFactory.create(settings);
+        CamundaClient client = CamundaClientFactory.create(settings, tenants);
         JobWorker worker = new CustomerValidationWorker(new CustomerValidator()).open(client);
         CountDownLatch stopped = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

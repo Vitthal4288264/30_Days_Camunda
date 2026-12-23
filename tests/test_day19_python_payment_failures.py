@@ -185,7 +185,8 @@ def test_the_snapshot_is_a_self_contained_project_with_its_models():
                  "tests/test_payment.py", "tests/test_payment_client.py", "tests/test_payment_worker.py"):
         assert (SNAPSHOT / name).is_file(), name
     # The files of today are the files of python/, byte for byte.
-    for name in ("src/camunda30/payment.py", "src/camunda30/payment_failures.py", "src/camunda30/payment_worker.py",
+    # (payment_worker.py is not compared any more: day 27 made it read secret files, see Day-27.)
+    for name in ("src/camunda30/payment.py", "src/camunda30/payment_failures.py",
                  "tests/test_payment.py", "tests/test_payment_client.py", "tests/test_payment_worker.py",
                  "tests/payment_api_server.py", "tests/java_payment_cases.json"):
         assert (SNAPSHOT / name).read_bytes() == (PROJECT / name).read_bytes(), name

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Reads {@link ConnectionSettings} from environment variables and rejects half-finished or contradictory
@@ -22,6 +23,10 @@ import java.util.Map;
  * </ol>
  *
  * <p>A blank value counts as unset, so a copied {@code .env.example} with empty lines is harmless.
+ *
+ * <p>Day 27: credentials are refused over plain http to any host but this machine, for the REST and gRPC addresses
+ * and the token URLs, unless {@value #ALLOW_PLAINTEXT_CREDENTIALS} is {@code true}. That variable is this project's
+ * own, like {@link #CLUSTER_ID}: it says that the network between the application and the cluster is trusted.
  */
 public final class EnvironmentSettings {
 
@@ -38,6 +43,7 @@ public final class EnvironmentSettings {
     public static final String ISSUER_URL = "CAMUNDA_ISSUER_URL";
     public static final String CLUSTER_ID = "CAMUNDA_CLUSTER_ID";
     public static final String CLUSTER_REGION = "CAMUNDA_CLUSTER_REGION";
+    public static final String ALLOW_PLAINTEXT_CREDENTIALS = "CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS";
 
     public static final URI DEFAULT_REST_ADDRESS = URI.create("http://localhost:8080");
     public static final URI DEFAULT_GRPC_ADDRESS = URI.create("http://localhost:26500");
@@ -45,6 +51,7 @@ public final class EnvironmentSettings {
     private static final String[] BASIC_NAMES = {USERNAME, PASSWORD};
     private static final String[] TOKEN_URL_NAMES =
             {AUTHORIZATION_SERVER_URL, WELL_KNOWN_CONFIGURATION_URL, ISSUER_URL};
+    private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "[::1]");
     private static final String[] OIDC_NAMES = {CLIENT_ID, CLIENT_SECRET, AUDIENCE, SCOPE,
             AUTHORIZATION_SERVER_URL, WELL_KNOWN_CONFIGURATION_URL, ISSUER_URL};
 
@@ -68,7 +75,45 @@ public final class EnvironmentSettings {
         }
         URI rest = restAddress();
         URI grpc = value(GRPC_ADDRESS) == null ? DEFAULT_GRPC_ADDRESS : url(GRPC_ADDRESS);
-        return new ConnectionSettings.SelfManaged(rest, grpc, authentication());
+        Authentication authentication = authentication();
+        if (!(authentication instanceof Authentication.None) && !allowPlaintext()) {
+            refusePlainHttp(REST_ADDRESS, rest);
+            refusePlainHttp(GRPC_ADDRESS, grpc);
+            if (authentication instanceof Authentication.Oidc oidc) {
+                refusePlainHttp(AUTHORIZATION_SERVER_URL, oidc.authorizationServerUrl());
+                refusePlainHttp(WELL_KNOWN_CONFIGURATION_URL, oidc.wellKnownConfigurationUrl());
+                refusePlainHttp(ISSUER_URL, oidc.issuerUrl());
+            }
+        }
+        return new ConnectionSettings.SelfManaged(rest, grpc, authentication);
+    }
+
+    private boolean allowPlaintext() {
+        String flag = value(ALLOW_PLAINTEXT_CREDENTIALS);
+        if (flag == null) {
+            return false;
+        }
+        if (!"true".equalsIgnoreCase(flag.strip()) && !"false".equalsIgnoreCase(flag.strip())) {
+            throw new ConfigurationException(ALLOW_PLAINTEXT_CREDENTIALS + " must be true or false");
+        }
+        return "true".equalsIgnoreCase(flag.strip());
+    }
+
+    /** The message names the variable, never the address: an address is not a secret, but it is not needed either. */
+    private static void refusePlainHttp(String name, URI address) {
+        refusePlainHttp(name, address == null ? null : address.toString());
+    }
+
+    private static void refusePlainHttp(String name, String address) {
+        if (address == null) {
+            return;
+        }
+        URI uri = URI.create(address);
+        if ("http".equalsIgnoreCase(uri.getScheme()) && !LOOPBACK_HOSTS.contains(uri.getHost().toLowerCase())) {
+            throw new ConfigurationException(name + " uses plain http, so the credentials would travel unencrypted. "
+                    + "Use https, or set " + ALLOW_PLAINTEXT_CREDENTIALS
+                    + "=true if the traffic stays on a network you trust");
+        }
     }
 
     private ConnectionSettings saas() {

@@ -17,7 +17,7 @@ python tools/validate_bpmn.py                      # structural checks on every 
 pytest -q                                          # the whole root test suite, no cluster needed
 ```
 
-Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-26 && python -m pytest -q`.
+Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-27 && python -m pytest -q`.
 
 Optional tracks:
 
@@ -33,7 +33,7 @@ To try a model on a real cluster (documented, not run by the checks above): star
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
 python tools/validate_dmn.py    # structural checks on every decision model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 26 (with the validator's rules for call activities, subprocesses, multi-instance activities, messages, business rule tasks, compensation and escalation, the input generator of day 23, the publish-message script and the message correlation walk of day 24, and the DMN validator, the decision stand-in and the credit eligibility rules of day 25, and the cancel-order script and the stand-in walk through compensation, errors and escalation of day 26), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 26 (with the validator's rules for call activities, subprocesses, multi-instance activities, messages, business rule tasks, compensation and escalation, the input generator of day 23, the publish-message script and the message correlation walk of day 24, and the DMN validator, the decision stand-in and the credit eligibility rules of day 25, and the cancel-order script and the stand-in walk through compensation, errors and escalation of day 26, and the access model tool and the Python and Java settings checks of day 27), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
 ```
 
 ```bash
@@ -43,6 +43,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To open the day 27 security work (what the Java and Python settings now refuse and read: credentials over plain `http` to another machine, tenant ids of the wrong shape, secrets from `NAME_FILE`, an OAuth2 token on disk; and the access model of the order services as four roles with the permissions each needs), see [the day 27 notes](docs/day27_security.md). `python tools/camunda_security.py plan` prints the roles and why, and `python tools/camunda_security.py apply --assign order-worker=orders-worker --tenant acme --dry-run` shows the requests that would create them; it checks every process id against the models, because the cluster does not. The Java build could not download its dependencies when this day was written, so `mvn test` was not run and the notes say which Java classes were only compiled by hand. Nothing was run against a cluster.
 
 To open the day 26 order cancellation and refund models (an order whose reserve and charge steps have compensation handlers, a cancel that arrives as a message while the order is being prepared, a refused payment and a failed shipment that each undo exactly what completed, and a refund process that escalates large refunds and hands a refused one to a person), see [the day 26 notes](docs/day26_cancellation_refund.md). `python tools/cancel_order.py cancel ORD-1001 --dry-run` shows the cancel message the script would correlate, `python tools/cancel_order.py refund PAY-1001-1 --order-id ORD-1001 --amount 700 --currency EUR --dry-run` shows a refund request, and `python tools/camunda_ops.py deploy --dry-run bpmn/day26_payment_refund.bpmn bpmn/day26_order_cancellation.bpmn` shows the deployment. The tests walk the models with a small stand-in that is not Camunda's engine. Nothing was run against a cluster.
 
@@ -112,7 +114,7 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 24 | [Message correlation: asynchronous payment confirmation, correlation keys, buffering, publish-message script](docs/day24_payment_confirmation.md) | done |
 | 25 | [DMN decision tables, advanced FEEL, business rules: credit eligibility engine, hit policies, a stand-in decision engine](docs/day25_credit_eligibility.md) | done |
 | 26 | [Compensation, errors, escalation, cancellation: order cancellation and refund, compensation and escalation rules in the validator, a stand-in walk](docs/day26_cancellation_refund.md) | done |
-| 27 | Security: OAuth2, RBAC, multi-tenancy | |
+| 27 | [Security: secure settings for both tracks (plain http refused with credentials, tenants, secret files, no token on disk) and an RBAC and tenant setup tool for the order services](docs/day27_security.md) | done |
 | 28 | Operations: Operate, Optimize, monitoring | |
 | 29 | Production deployment architecture | |
 | 30 | Final project and AI agent orchestration | |

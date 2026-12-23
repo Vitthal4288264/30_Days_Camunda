@@ -154,6 +154,72 @@ class EnvironmentSettingsTest {
                 .contains("CAMUNDA_ISSUER_URL"));
     }
 
+    // ---- day 27: credentials never travel over plain http to another machine ----
+
+    private static final Map<String, String> BASIC = Map.of(
+            "CAMUNDA_BASIC_AUTH_USERNAME", "demo", "CAMUNDA_BASIC_AUTH_PASSWORD", "hunter2");
+
+    @Test
+    void credentialsAreNotSentOverPlainHttpToAnotherMachine() {
+        for (String variable : new String[] {"CAMUNDA_REST_ADDRESS", "CAMUNDA_GRPC_ADDRESS"}) {
+            String message = problem(with(BASIC, variable, "http://camunda.internal:8080"));
+
+            assertTrue(message.startsWith(variable + " uses plain http"), message);
+            assertTrue(message.contains("CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS"), message);
+            assertFalse(message.contains("hunter2") || message.contains("camunda.internal"), message);
+        }
+    }
+
+    @Test
+    void theTokenUrlsOfOidcAreChecked() {
+        for (String variable : new String[] {"CAMUNDA_AUTHORIZATION_SERVER_URL", "CAMUNDA_WELL_KNOWN_CONFIGURATION_URL",
+                "CAMUNDA_ISSUER_URL"}) {
+            Map<String, String> env = with(OIDC, variable, "http://keycloak:8080/realms/camunda");
+
+            assertTrue(problem(env).startsWith(variable + " uses plain http"), variable);
+        }
+    }
+
+    @Test
+    void loopbackAndHttpsAddressesAreFine() {
+        for (String address : new String[] {"http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080",
+                "https://camunda.example.com"}) {
+            selfManaged(with(BASIC, "CAMUNDA_REST_ADDRESS", address));
+            selfManaged(with(OIDC, "CAMUNDA_REST_ADDRESS", address));
+        }
+    }
+
+    @Test
+    void withoutCredentialsThereIsNothingToProtect() {
+        assertEquals(URI.create("http://camunda.internal:8080"),
+                selfManaged(Map.of("CAMUNDA_REST_ADDRESS", "http://camunda.internal:8080")).restAddress());
+    }
+
+    @Test
+    void theOperatorCanAcceptPlainHttpOnATrustedNetwork() {
+        for (String value : new String[] {"true", "TRUE", " True "}) {
+            Map<String, String> env = with(with(BASIC, "CAMUNDA_REST_ADDRESS", "http://camunda.internal:8080"),
+                    "CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS", value);
+
+            assertEquals(URI.create("http://camunda.internal:8080"), selfManaged(env).restAddress());
+        }
+        assertEquals("http://keycloak:8080/realms/camunda", ((Authentication.Oidc) selfManaged(with(with(OIDC,
+                "CAMUNDA_ISSUER_URL", "http://keycloak:8080/realms/camunda"),
+                "CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS", "true")).authentication()).issuerUrl());
+    }
+
+    @Test
+    void theFlagIsTrueOrFalseAndNothingElse() {
+        for (String value : new String[] {"yes", "1", "enabled"}) {
+            assertEquals("CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS must be true or false",
+                    problem(with(BASIC, "CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS", value)));
+        }
+        for (String value : new String[] {"false", " "}) {
+            assertTrue(problem(with(with(BASIC, "CAMUNDA_REST_ADDRESS", "http://camunda.internal:8080"),
+                    "CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS", value)).contains("plain http"));
+        }
+    }
+
     @Test
     void printingSettingsNeverShowsASecret() {
         String basic = EnvironmentSettings.load(Map.of(

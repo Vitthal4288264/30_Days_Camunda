@@ -188,7 +188,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        resolved = settings if settings is not None else ConnectionSettings.from_environment()
+        resolved = settings if settings is not None else ConnectionSettings.from_environment(secret_files=True)
         # Opening the client sends nothing, so the API starts even when the cluster is down.
         async with client_factory(resolved) as client:
             app.state.camunda = client
@@ -218,7 +218,7 @@ def main(
     err = stderr if stderr is not None else sys.stderr
 
     try:
-        settings = ConnectionSettings.from_environment(env)
+        settings = ConnectionSettings.from_environment(env, secret_files=True)
     except ConfigurationError as error:
         for problem in error.problems:
             print(f"settings: {problem}", file=err)

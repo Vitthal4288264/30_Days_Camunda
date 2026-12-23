@@ -108,7 +108,10 @@ def test_the_snapshot_is_a_self_contained_project_with_its_models():
     for name in ("pyproject.toml", ".env.example"):
         assert (SNAPSHOT / name).is_file(), name
     # The files of that day are still the files of python/, byte for byte.
+    # secret_files.py grew on day 27 (a names argument), so python/ is no longer compared with it.
     for name in today:
+        if name == "src/camunda30/secret_files.py":
+            continue
         assert (SNAPSHOT / name).read_bytes() == (PROJECT / name).read_bytes(), name
     for model in ("day09_customer_validation.bpmn", "day12_payment_failures.bpmn", "day14_order_fulfillment.bpmn"):
         assert (SNAPSHOT / model).read_text(encoding="utf-8") == (Path("bpmn") / model).read_text(encoding="utf-8")

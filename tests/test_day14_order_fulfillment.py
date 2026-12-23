@@ -374,8 +374,23 @@ def test_snapshot_is_the_java_project_plus_the_notes_models_stub_and_compose_fil
         assert (SNAPSHOT / model.name).read_bytes() == model.read_bytes(), model.name
     java_files = sorted(p.relative_to(JAVA) for p in JAVA.rglob("*") if p.is_file() and "target" not in p.parts)
     assert java_files, "the java project is empty?"
+    # Day 27 added four files to java/ and changed seven. The added ones are not in this snapshot, the changed ones are
+    # no longer compared byte for byte (the Day-27 snapshot holds their new form); what is compared is every other file.
+    added = {Path(f"src/{part}/java/io/github/vitthal4288264/camunda30/config/{name}") for part, name in (
+        ("main", "SecretFiles.java"), ("main", "TenantSettings.java"), ("test", "SecretFilesTest.java"), ("test", "TenantSettingsTest.java"))}
+    grew = {Path(".env.example")} | {Path(f"src/{part}/java/io/github/vitthal4288264/camunda30/{name}") for part, name in (
+        ("main", "ConnectionCheck.java"), ("main", "WorkerApp.java"), ("main", "config/CamundaClientFactory.java"),
+        ("main", "config/EnvironmentSettings.java"), ("test", "config/CamundaClientFactoryTest.java"),
+        ("test", "config/EnvironmentSettingsTest.java"))}
     for relative in java_files:
-        assert (SNAPSHOT / relative).read_bytes() == (JAVA / relative).read_bytes(), str(relative)
+        if relative in added:
+            assert not (SNAPSHOT / relative).exists(), str(relative)
+        elif relative in grew:
+            assert (SNAPSHOT / relative).is_file(), str(relative)
+        else:
+            assert (SNAPSHOT / relative).read_bytes() == (JAVA / relative).read_bytes(), str(relative)
+    old, new = ((SNAPSHOT / ".env.example"), (JAVA / ".env.example"))
+    assert set(old.read_text(encoding="utf-8").splitlines()) <= set(new.read_text(encoding="utf-8").splitlines())  # only grew
 
 
 @pytest.mark.parametrize("path", ["Dockerfile", ".dockerignore", "pom.xml", ".env.example"])
