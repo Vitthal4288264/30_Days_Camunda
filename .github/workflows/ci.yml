@@ -13,6 +13,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pytest pyyaml promql-parser
+      # The day 27 repo test counts the tests of python/tests/test_security_settings.py, which only collect when the
+      # Python project and its SDK are installed. Without this line that test failed on the day 27 commit.
+      - run: pip install -e "python[dev]"
       - run: python tools/validate_bpmn.py
       # Day 28: alert rules, dashboard and runbook against the metric names of the 8.10 metrics page; every PromQL
       # expression is parsed here (the checker fails without the parser). Nothing is evaluated.
