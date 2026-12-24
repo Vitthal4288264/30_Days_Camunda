@@ -1,0 +1,10 @@
+# Grafana data source for the local monitoring stack (day 28). Written from my knowledge of Grafana's provisioning
+# format, not from the Camunda docs, and not started here.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true

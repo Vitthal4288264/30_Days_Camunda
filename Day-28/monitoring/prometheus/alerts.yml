@@ -1,0 +1,118 @@
+# Alert rules for the Camunda 8.10 order services (day 28).
+#
+# Metric names, labels and `action` values come from the 8.10 metrics page and are checked by
+# tools/validate_monitoring.py. The page gives NO alert thresholds ("compare against your own normal load rather than a
+# fixed number"), so every number below (the windows, the `for` times, the 10 incidents of the storm rule) is my own
+# starting point. Tune them against a week of your own traffic before you page anyone at night.
+#
+# Each alert has a section with the same name in docs/day28_operations_runbook.md, and the `runbook` link points at it.
+groups:
+  - name: camunda-availability
+    rules:
+      - alert: CamundaMetricsTargetDown
+        expr: absent(up{job="camunda"}) or up{job="camunda"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape Camunda
+          description: >-
+            The camunda scrape job is down or has no target. Every other alert is blind while this one fires,
+            because they all read the metrics this job collects.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundametricstargetdown
+
+      - alert: CamundaSecondaryStorageNotReady
+        expr: min by (physicalTenant) (camunda_physical_tenant_secondary_storage_ready) < 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Secondary storage of {{ $labels.physicalTenant }} is degraded
+          description: >-
+            The gauge is 0 (degraded) for physical tenant {{ $labels.physicalTenant }}. Operate, Tasklist and the search
+            endpoints read from secondary storage and may fail or show stale data.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundasecondarystoragenotready
+
+  - name: camunda-incidents
+    rules:
+      - alert: CamundaIncidentsPending
+        expr: sum(zeebe_pending_incidents_total) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Unresolved incidents for 15 minutes
+          description: >-
+            {{ $value }} incident(s) are pending. An incident does not resolve itself: an instance waits until someone
+            fixes the cause and resolves it.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundaincidentspending
+
+      - alert: CamundaIncidentStorm
+        expr: sum(increase(zeebe_incident_events_total{action="created"}[10m])) > 10
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: More than 10 incidents created in 10 minutes
+          description: >-
+            {{ $value }} incidents were created in the last 10 minutes. Many at once usually means one cause, a wrong
+            model, a changed variable, or a dependency that is down, and not many unlucky instances.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundaincidentstorm
+
+  - name: camunda-jobs
+    rules:
+      - alert: CamundaJobsNotPickedUp
+        expr: >-
+          sum by (type) (rate(zeebe_job_events_total{action="created"}[10m])) > 0
+          unless
+          sum by (type) (rate(zeebe_job_events_total{action=~"activated|pushed"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: No worker takes jobs of type {{ $labels.type }}
+          description: >-
+            Jobs of type {{ $labels.type }} are created, and none is activated or pushed to a worker. No worker for that
+            type is running, or none is allowed to work its process.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundajobsnotpickedup
+
+      - alert: CamundaJobsFailing
+        expr: sum by (type) (rate(zeebe_job_events_total{action="failed"}[10m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Jobs of type {{ $labels.type }} keep failing
+          description: >-
+            Workers have failed jobs of type {{ $labels.type }} for 15 minutes. One failure with retries left is normal;
+            a rate that does not stop ends in incidents when the retries run out.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundajobsfailing
+
+  - name: camunda-throughput
+    rules:
+      - alert: CamundaBackpressureRejecting
+        expr: sum(rate(zeebe_dropped_request_count_total[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: The broker rejects requests because of backpressure
+          description: >-
+            Requests have been rejected for 5 minutes ({{ $value | humanize }} per second). Clients that retry with a
+            back off recover on their own; clients that do not lose the request.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundabackpressurerejecting
+
+      - alert: CamundaExporterStalled
+        expr: >-
+          sum(rate(zeebe_stream_processor_records_total{action="processed"}[10m])) > 0
+          unless
+          sum(rate(zeebe_exporter_events_total{action="exported"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: The broker processes records and exports none
+          description: >-
+            Records are processed and no event is exported. Operate, Tasklist and the search endpoints fall further
+            behind the real state every minute.
+          runbook: https://github.com/Vitthal4288264/30_Days_Camunda/blob/main/docs/day28_operations_runbook.md#camundaexporterstalled

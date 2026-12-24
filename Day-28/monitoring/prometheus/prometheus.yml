@@ -1,0 +1,22 @@
+# Prometheus for the Camunda 8.10 order services (day 28).
+#
+# The scrape job is the one on the 8.10 metrics page: job name camunda, path /actuator/prometheus, the management
+# port 9600, every 30 seconds. The target is the host that runs Camunda 8 Run (see compose.yaml). For a cluster in
+# Kubernetes use the Helm chart's ServiceMonitor instead (day 29), not this file.
+#
+# If you switch the management context to HTTPS or change the management port, change `scheme` and the port here too.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: camunda
+    scrape_interval: 30s
+    metrics_path: /actuator/prometheus
+    scheme: http
+    static_configs:
+      - targets:
+          - host.docker.internal:9600

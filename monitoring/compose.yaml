@@ -1,0 +1,36 @@
+# A local Prometheus and Grafana for the Camunda 8.10 order services (day 28).
+#
+#   cp .env.example .env     # then set GRAFANA_ADMIN_PASSWORD
+#   docker compose up -d     # Prometheus on http://127.0.0.1:9090, Grafana on http://127.0.0.1:3000
+#
+# It scrapes a Camunda that runs on the HOST (Camunda 8 Run, as in the day 7 notes) at host.docker.internal:9600.
+# It does not start Camunda. Day 29 puts Camunda, the workers and monitoring into one deployment.
+#
+# NOT RUN: day 28 checked this file with `docker compose config` only. The images are not pinned to a version because I
+# did not look up which versions to use; set PROMETHEUS_IMAGE and GRAFANA_IMAGE to tagged ones before you rely on it.
+name: camunda-monitoring
+
+services:
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus}
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana}
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped

@@ -12,12 +12,13 @@ You need Python 3.10 or later and git. JDK 21 and Maven are only for the Java tr
 git clone https://github.com/Vitthal4288264/30_Days_Camunda.git
 cd 30_Days_Camunda
 python3 -m venv .venv && . .venv/bin/activate     # optional
-pip install pytest pyyaml
+pip install pytest pyyaml promql-parser            # promql-parser is only for the day 28 monitoring checks
 python tools/validate_bpmn.py                      # structural checks on every model
+python tools/validate_monitoring.py                # day 28: alert rules, dashboard and runbook
 pytest -q                                          # the whole root test suite, no cluster needed
 ```
 
-Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-27 && python -m pytest -q`.
+Open any `.bpmn` file from `bpmn/` (or a `Day-N/` folder) in Camunda Modeler. Each `Day-N/` folder is self-contained: `cd Day-28 && python -m pytest -q`.
 
 Optional tracks:
 
@@ -33,7 +34,8 @@ To try a model on a real cluster (documented, not run by the checks above): star
 ```bash
 python tools/validate_bpmn.py   # structural checks on every model in bpmn/ and Day-*/
 python tools/validate_dmn.py    # structural checks on every decision model in bpmn/ and Day-*/
-pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 26 (with the validator's rules for call activities, subprocesses, multi-instance activities, messages, business rule tasks, compensation and escalation, the input generator of day 23, the publish-message script and the message correlation walk of day 24, and the DMN validator, the decision stand-in and the credit eligibility rules of day 25, and the cancel-order script and the stand-in walk through compensation, errors and escalation of day 26, and the access model tool and the Python and Java settings checks of day 27), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
+python tools/validate_monitoring.py --require-promql   # day 28: monitoring/ against the metrics page names and the runbook
+pytest -q                       # tests for the tools, the FEEL stand-in, the day 2 diagrams, the models of days 3 to 7, 9, 11 to 14 and 22 to 26 (with the validator's rules for call activities, subprocesses, multi-instance activities, messages, business rule tasks, compensation and escalation, the input generator of day 23, the publish-message script and the message correlation walk of day 24, and the DMN validator, the decision stand-in and the credit eligibility rules of day 25, and the cancel-order script and the stand-in walk through compensation, errors and escalation of day 26, and the access model tool and the Python and Java settings checks of day 27, and the monitoring checker, the alert rules, the dashboard and the runbook of day 28), the day 10 to 14 settings, the Dockerfile, compose file and CI files, and the payment stub, and the Python project of days 15 to 21 (packaging, docs, agreement with the models and the Java workers, the payment rules recorded from the Java classes, the Dockerfile and compose file)
 ```
 
 ```bash
@@ -43,6 +45,8 @@ cd java && mvn -q test           # Java track from day 8, needs JDK 21 and acces
 ```bash
 cd python && pip install -e ".[dev]" && pytest -q   # Python track from day 15, needs Python 3.10 or later and PyPI
 ```
+
+To open the day 28 monitoring work (a Prometheus scrape job and eight alert rules for scrape failures, a degraded secondary storage, pending incidents and incident storms, job types that no worker takes, failing jobs, backpressure and a stalled exporter; a Grafana dashboard of 15 panels; a compose file for a local Prometheus and Grafana; and a runbook with one section per alert), see [the day 28 notes](docs/day28_monitoring.md) and [the runbook](docs/day28_operations_runbook.md). `python tools/validate_monitoring.py --require-promql` parses every PromQL expression and compares each metric, label and `action` value with the 8.10 metrics page; `docker compose -f monitoring/compose.yaml config` expands the compose file. The thresholds are my own, because the docs give none. Nothing was run against a cluster, and no query was evaluated, no dashboard imported and no container started.
 
 To open the day 27 security work (what the Java and Python settings now refuse and read: credentials over plain `http` to another machine, tenant ids of the wrong shape, secrets from `NAME_FILE`, an OAuth2 token on disk; and the access model of the order services as four roles with the permissions each needs), see [the day 27 notes](docs/day27_security.md). `python tools/camunda_security.py plan` prints the roles and why, and `python tools/camunda_security.py apply --assign order-worker=orders-worker --tenant acme --dry-run` shows the requests that would create them; it checks every process id against the models, because the cluster does not. The Java build could not download its dependencies when this day was written, so `mvn test` was not run and the notes say which Java classes were only compiled by hand. Nothing was run against a cluster.
 
@@ -115,6 +119,6 @@ To deploy the week 1 loan approval to a local cluster, see [the day 7 notes](doc
 | 25 | [DMN decision tables, advanced FEEL, business rules: credit eligibility engine, hit policies, a stand-in decision engine](docs/day25_credit_eligibility.md) | done |
 | 26 | [Compensation, errors, escalation, cancellation: order cancellation and refund, compensation and escalation rules in the validator, a stand-in walk](docs/day26_cancellation_refund.md) | done |
 | 27 | [Security: secure settings for both tracks (plain http refused with credentials, tenants, secret files, no token on disk) and an RBAC and tenant setup tool for the order services](docs/day27_security.md) | done |
-| 28 | Operations: Operate, Optimize, monitoring | |
+| 28 | [Operations: metrics, alerts, logs and a monitoring dashboard for the order services (Prometheus rules, Grafana dashboard, a checker for both)](docs/day28_monitoring.md), [runbook](docs/day28_operations_runbook.md) | done |
 | 29 | Production deployment architecture | |
 | 30 | Final project and AI agent orchestration | |
