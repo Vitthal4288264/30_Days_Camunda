@@ -1,0 +1,114 @@
+# Day 29: the order services as hardened containers on ONE host. NEXT TO a Camunda 8.10 cluster, not instead of one.
+#
+# WHAT THE DOCS SAY ABOUT COMPOSE (docs.camunda.io, "Camunda Docker images", 8.10, read on 2026-12-26): Docker images
+# are suitable for production on Linux. The Compose files Camunda provides are for quick start, development and testing
+# only. For production Camunda recommends Kubernetes with Helm, and says a hardened Compose configuration of your own
+# "requires additional effort". So this file is the order services' side of a single-host or pre-production setup. The
+# production path is deploy/kubernetes/. This file does not start Camunda.
+#
+#   cp .env.example .env                          # fill in; .env is ignored by git
+#   mkdir -p secrets && install -m 0400 -o 10001 -g 10001 /dev/null secrets/camunda_client_secret   # then fill it
+#   (same for secrets/payment_api_token)
+#   docker compose --profile python up --detach   # or --profile java, never both: each keeps its own stock
+#
+# The cluster must be reachable under CAMUNDA_NETWORK (default: "camunda", the network the Docker Compose quickstart
+# of the 8.10 docs creates) and must require OAuth: the settings below have no "no authentication" mode on purpose.
+#
+# NOT RUN. This machine has no Docker daemon. `docker compose config` expands the file (the "deploy-config" job of the
+# CI workflow runs it); nothing was started, and the Java secret mount below was not tried at all.
+name: camunda30-order-services
+
+# One block of hardening for both services. Each line is checked by tools/validate_deploy.py.
+x-hardened: &hardened
+  read_only: true
+  user: "10001:10001"
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  order-app:
+    <<: *hardened
+    profiles:
+      - python
+    # No default on purpose: a missing image tag stops docker compose instead of pulling whatever "latest" is.
+    image: ${ORDER_APP_IMAGE:?set ORDER_APP_IMAGE in .env to the image you built, with a tag that is not latest}
+    environment:
+      CAMUNDA_REST_ADDRESS: ${CAMUNDA_REST_ADDRESS:?set CAMUNDA_REST_ADDRESS, for example http://orchestration:8080}
+      CAMUNDA_AUTH_STRATEGY: OAUTH
+      CAMUNDA_CLIENT_ID: ${CAMUNDA_CLIENT_ID:?set CAMUNDA_CLIENT_ID}
+      CAMUNDA_OAUTH_URL: ${CAMUNDA_OAUTH_URL:?set CAMUNDA_OAUTH_URL, the token endpoint of your identity provider}
+      CAMUNDA_TOKEN_AUDIENCE: ${CAMUNDA_TOKEN_AUDIENCE:-orchestration-api}
+      CAMUNDA_CLIENT_SECRET_FILE: /run/secrets/camunda_client_secret
+      # Traffic stays on the Compose network. Day 27 refuses credentials over plain http to another machine unless told.
+      CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS: "true"
+      PAYMENT_API_BASE_URL: ${PAYMENT_API_BASE_URL:?set PAYMENT_API_BASE_URL}
+      PAYMENT_API_TOKEN_FILE: /run/secrets/payment_api_token
+      PAYMENT_API_TIMEOUT_SECONDS: "10"
+      ORDER_APP_DRAIN_SECONDS: "15"
+      ORDER_APP_LOG_FORMAT: json
+      INVENTORY_DB: /data/stock.db
+    secrets:
+      - camunda_client_secret
+      - payment_api_token
+    volumes:
+      - stock:/data
+    tmpfs:
+      - /tmp:size=64m
+    # Starting points, not measurements. One replica only: the stock is in this container's volume.
+    mem_limit: 256m
+    cpus: 0.5
+    # Longer than ORDER_APP_DRAIN_SECONDS, so running jobs finish before Docker sends SIGKILL.
+    stop_grace_period: 30s
+
+  order-worker:
+    <<: *hardened
+    profiles:
+      - java
+    image: ${ORDER_WORKER_IMAGE:?set ORDER_WORKER_IMAGE in .env to the image you built, with a tag that is not latest}
+    environment:
+      CAMUNDA_CLIENT_RESTADDRESS: ${CAMUNDA_CLIENT_RESTADDRESS:?set CAMUNDA_CLIENT_RESTADDRESS, with the scheme}
+      CAMUNDA_CLIENT_GRPCADDRESS: ${CAMUNDA_CLIENT_GRPCADDRESS:?set CAMUNDA_CLIENT_GRPCADDRESS, with the scheme}
+      CAMUNDA_CLIENT_AUTH_CLIENTID: ${CAMUNDA_CLIENT_ID:?set CAMUNDA_CLIENT_ID}
+      CAMUNDA_CLIENT_AUTH_AUDIENCE: ${CAMUNDA_TOKEN_AUDIENCE:-orchestration-api}
+      CAMUNDA_CLIENT_AUTH_ISSUERURL: ${CAMUNDA_ISSUER_URL:?set CAMUNDA_ISSUER_URL}
+      # The pipeline deploys the models, not the application (docs/day29_production_deployment.md, CI/CD).
+      CAMUNDA_CLIENT_DEPLOYMENT_ENABLED: "false"
+      CAMUNDA_CLIENT_EXECUTIONTHREADS: "4"
+      PAYMENT_API_BASEURL: ${PAYMENT_API_BASE_URL:?set PAYMENT_API_BASE_URL}
+      PAYMENT_API_TIMEOUT: PT10S
+      # Day 27: Spring reads every file of /run/secrets/ as a property named after the file. NOT TRIED. If the client
+      # secret does not arrive, the starter fails to authenticate and says so in the log.
+      SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+    secrets:
+      - source: camunda_client_secret
+        target: camunda.client.auth.client-secret
+      - source: payment_api_token
+        target: payment.api.token
+    tmpfs:
+      - /tmp:size=128m
+    mem_limit: 1g
+    cpus: 1.0
+    stop_grace_period: 30s
+
+secrets:
+  camunda_client_secret:
+    file: ./secrets/camunda_client_secret
+  payment_api_token:
+    file: ./secrets/payment_api_token
+
+volumes:
+  stock:
+
+networks:
+  default:
+    name: ${CAMUNDA_NETWORK:-camunda}
+    external: true

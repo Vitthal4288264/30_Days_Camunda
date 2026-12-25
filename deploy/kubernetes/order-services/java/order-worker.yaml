@@ -1,0 +1,117 @@
+# Day 29: the Java order worker (the Spring Boot application of days 10 to 14) as a Deployment, the alternative to
+# python/order-app.yaml. Apply ONE of them: both hold their own stock.
+#
+# WHY ONE REPLICA AND "Recreate". The inventory worker keeps its stock in the memory of the process
+# (inventory.seed, day 13). Each replica would have its own stock, and a rolling update would run the old and the new pod
+# side by side. Recreate stops the old pod first. A restart loses the stock: this alternative is for trying the Java
+# track on a cluster, not for keeping real stock. tools/validate_deploy.py enforces replicas 1 and Recreate.
+#
+# The application deploys its process model itself when it starts. CAMUNDA_CLIENT_DEPLOYMENT_ENABLED=false switches
+# that off: in production the pipeline deploys models (docs/day29_production_deployment.md, CI/CD).
+#
+# BEFORE YOU APPLY, replace the image, the identity provider and payment API hosts (example.com), the gateway address
+# if your release name or namespace differ, and create the two Secrets:
+#
+#   kubectl create secret generic order-worker-camunda -n order-services --from-file=client-secret=<file>
+#   kubectl create secret generic order-worker-payment -n order-services --from-file=token=<file>
+#
+# NOT RUN: nothing here was applied. The names of the Spring variables follow Spring Boot's rule (java/.env.example);
+# the starter's treatment of CAMUNDA_CLIENT_AUTH_ISSUERURL with a client secret from the environment was not observed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-worker-config
+  namespace: order-services
+  labels:
+    app.kubernetes.io/name: order-worker
+    app.kubernetes.io/part-of: order-management
+data:
+  # Spring Boot names, with the scheme. Release "camunda" in the namespace "orchestration" is assumed, as in the Python
+  # file. The Java client uses REST by default; gRPC stays available, so both addresses are given.
+  CAMUNDA_CLIENT_RESTADDRESS: http://camunda-zeebe-gateway.orchestration.svc.cluster.local:8080
+  CAMUNDA_CLIENT_GRPCADDRESS: http://camunda-zeebe-gateway.orchestration.svc.cluster.local:26500
+  CAMUNDA_CLIENT_AUTH_CLIENTID: order-services
+  CAMUNDA_CLIENT_AUTH_AUDIENCE: orchestration-api
+  CAMUNDA_CLIENT_AUTH_ISSUERURL: https://login.example.com/realms/camunda-platform
+  CAMUNDA_CLIENT_DEPLOYMENT_ENABLED: "false"
+  # The four threads of application.yaml, shared by the three workers (day 13).
+  CAMUNDA_CLIENT_EXECUTIONTHREADS: "4"
+  PAYMENT_API_BASEURL: https://payments.example.com
+  PAYMENT_API_TIMEOUT: PT10S
+  INVENTORY_SEED: BOLT-10=100,NUT-20=100,WASHER-30=50
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-worker
+  namespace: order-services
+  labels:
+    app.kubernetes.io/name: order-worker
+    app.kubernetes.io/part-of: order-management
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: order-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: order-worker
+        app.kubernetes.io/part-of: order-management
+    spec:
+      automountServiceAccountToken: false
+      # The kubelet sends SIGTERM and waits this long. The CI "docker" job of day 14 checks that the JVM ends on SIGTERM
+      # with a code other than 137 within 20 seconds.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: order-worker
+          image: registry.example.com/camunda30/order-worker:REPLACE_WITH_BUILD_TAG
+          envFrom:
+            - configMapRef:
+                name: order-worker-config
+          env:
+            - name: CAMUNDA_CLIENT_AUTH_CLIENTSECRET
+              valueFrom:
+                secretKeyRef:
+                  name: order-worker-camunda
+                  key: client-secret
+            - name: PAYMENT_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: order-worker-payment
+                  key: token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          # No ports and no probes: the worker opens no port (Dockerfile of day 14). See the Python file.
+          # Starting points, not measurements. The image sets -XX:MaxRAMPercentage=75, so the heap is about 768 MiB.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            # Java and its native libraries may want to write to /tmp (day 14).
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

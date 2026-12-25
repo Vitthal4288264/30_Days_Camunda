@@ -1,0 +1,75 @@
+# Day 29: network rules of the order services. They need a CNI plugin that enforces NetworkPolicy; without one the
+# objects are accepted and do nothing.
+#
+# 1. Everything is denied in both directions.
+# 2. The workers may reach DNS, the Orchestration Cluster on 8080 (REST) and 26500 (gRPC), and the payment API and the
+#    identity provider on 443. The ports are the ones of the "required network traffic" table of the production Helm
+#    page (8.10): clients reach the Orchestration Cluster on 8080/TCP and 26500/TCP.
+#
+# NOT in this file, on purpose: the matching rule in the orchestration namespace. A policy that selects the brokers
+# for Ingress makes every source it does not list unreachable (other brokers on 26501/26502, the ingress controller,
+# Prometheus on 9600), so it must be added to the policy set of that namespace and not written alone. See
+# docs/day29_production_deployment.md, "What the orchestration namespace must allow".
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: order-services
+  labels:
+    app.kubernetes.io/part-of: order-management
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: order-workers-egress
+  namespace: order-services
+  labels:
+    app.kubernetes.io/part-of: order-management
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: order-management
+  policyTypes:
+    - Egress
+  egress:
+    # DNS. The label kubernetes.io/metadata.name is set on every namespace by Kubernetes itself.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The Orchestration Cluster. app.kubernetes.io/component=zeebe-broker is the label of the page's default affinity
+    # example; check it on your install with: kubectl get pods -n orchestration --show-labels
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: orchestration
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: zeebe-broker
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 26500
+    # The payment API and the identity provider, both HTTPS and both outside the cluster. Private ranges are excluded so
+    # that this rule does not also open the way to other services inside the network. My choice, not from the docs.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

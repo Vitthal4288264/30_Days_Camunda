@@ -1,0 +1,155 @@
+# Day 29: Helm values for the Orchestration Cluster release of the order management system.
+#
+#   helm repo add camunda https://helm.camunda.io
+#   helm install camunda camunda/camunda-platform --version "$ORCHESTRATION_CHART_VERSION" \
+#     --namespace orchestration --create-namespace --values orchestration-values.yaml
+#
+# Chart version: the version matrix (helm.camunda.io/camunda-platform/version-matrix, read 2026-12-26) lists 15.5.1
+# for Camunda 8.10.15 as the newest 8.10 chart, with Helm CLI 3.22.1 or 4.3.2. Take the version from that page on the day
+# you install, and pin it.
+#
+# WHAT THIS IS. The values of one "orchestration" release of the split topology that the 8.10 docs name as the baseline
+# for a new production deployment ("install an Orchestration Cluster release", "harden Camunda Helm releases for
+# production"). Every key below appears on one of those pages or on the 8.9 to 8.10 upgrade page; none is from memory.
+#
+# WHAT IT NEEDS THAT THIS REPOSITORY DOES NOT HAVE, and what the docs say about each:
+#   - A Camunda Hub release with Management Identity, installed first (global.identity.service.url points at it).
+#   - An OIDC identity provider, and the clients declared there (orchestration, and "order-services" for the workers).
+#   - Elasticsearch (or OpenSearch, or an RDBMS) as secondary storage; 8.10 bundles no database.
+#   - An ingress controller with gRPC and HTTP/2 support, and DNS and TLS for the host below.
+#   - Kubernetes Secrets created BEFORE the install (names below). No secret is stored in this repository.
+# Hosts under example.com and the names of the Secrets are placeholders.
+#
+# NOT RUN. Neither helm nor a cluster was available when this was written. `helm template` against the chart is the first
+# real check; the "helm-template" job in .github/workflows/ci.yml runs it. tools/validate_deploy.py only checks the
+# rules of docs/day29_production_deployment.md.
+global:
+  host: orchestration.example.com
+  ingress:
+    enabled: true
+    # Any controller that supports gRPC and HTTP/2. The reference architectures use Contour; ingress-nginx reached end
+    # of life in March 2026 (reference architecture page).
+    className: contour
+    tls:
+      enabled: true
+      secretName: orchestration-tls
+  security:
+    authentication:
+      method: oidc
+  topology:
+    mode: orchestration
+  identity:
+    service:
+      url: http://camunda-identity.hub.svc.cluster.local:80/identity
+    auth:
+      enabled: true
+      type: KEYCLOAK
+      # Must be the exact "iss" claim your provider mints (page: "Pin the issuer"). Replace every URL below with the
+      # ones of your provider; these follow the page's Keycloak example.
+      issuer: https://login.example.com/realms/camunda-platform
+      publicIssuerUrl: https://login.example.com/realms/camunda-platform
+      issuerBackendUrl: https://login.example.com/realms/camunda-platform
+      authUrl: https://login.example.com/realms/camunda-platform/protocol/openid-connect/auth
+      tokenUrl: https://login.example.com/realms/camunda-platform/protocol/openid-connect/token
+      jwksUrl: https://login.example.com/realms/camunda-platform/protocol/openid-connect/certs
+
+# Required by the page for this role: Management Identity runs in the Hub release only. Optimize is its own release.
+identity:
+  enabled: false
+optimize:
+  enabled: false
+# The order services call no connector.
+connectors:
+  enabled: false
+
+orchestration:
+  enabled: true
+  contextPath: /orchestration
+
+  # Brokers, partitions and replicas. The baseline of the 8.10 resource page (3, 3, 3) with 4 vCPU and 4 GB per broker.
+  # The sizing example of this day (tools/size_deployment.py) needs fewer partitions than that, so the baseline stays.
+  # The production page says orchestration.partitionCount cannot be changed through this value after install, and
+  # advises to over-provision; the cluster scaling page documents adding partitions to a running cluster. Which one
+  # holds for your chart version is not known; decide before you go live.
+  clusterSize: "3"
+  partitionCount: "3"
+  replicationFactor: "3"
+  resources:
+    requests:
+      cpu: "4"
+      memory: 4Gi
+    limits:
+      cpu: "4"
+      memory: 4Gi
+
+  security:
+    authentication:
+      oidc:
+        clientId: orchestration
+        audience: orchestration-api
+        # Deprecated in 8.10 (logs a warning) but the page uses it: one value sets three properties.
+        redirectUrl: https://orchestration.example.com/orchestration
+        secret:
+          existingSecret: orchestration-oidc
+          existingSecretKey: client-secret
+
+  data:
+    secondaryStorage:
+      type: elasticsearch
+      elasticsearch:
+        url: https://elasticsearch.example.com:9200
+        auth:
+          username: camunda
+          secret:
+            existingSecret: secondary-storage
+            existingSecretKey: password
+
+  # The workers run inside the cluster, so the gRPC ingress stays off. Fewer open doors.
+  ingress:
+    grpc:
+      enabled: false
+
+  # Quorum: with a replication factor of 3, one broker may be down at a time.
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 0
+    maxUnavailable: 1
+
+  # The chart's default anti-affinity keeps brokers on different nodes; this spreads them across zones as well.
+  # ScheduleAnyway on purpose: the page warns that DoNotSchedule can leave broker pods Pending when zones are uneven.
+  # Needs the label topology.kubernetes.io/zone on your nodes.
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: zeebe-broker
+
+  # Production page: no token for the service account unless the application needs the Kubernetes API.
+  serviceAccount:
+    enabled: false
+
+  # 8.10 moves single-setting keys into the application's own file. The chart does not template this content and reads
+  # nested YAML only. Keys: 8.9 to 8.10 upgrade page, table of deprecated orchestration keys.
+  extraConfiguration:
+    - file: production.yaml
+      content: |
+        camunda:
+          data:
+            secondary-storage:
+              retention:
+                enabled: true
+                minimum-age: 30d
+              elasticsearch:
+                # The index replica count. 0 would turn one restarted Elasticsearch node into a RED cluster, then
+                # exporter backpressure (production page, "Secondary storage index replicas"). Needs at least two
+                # Elasticsearch nodes, and about doubles the disk of those indices.
+                number-of-replicas: 1
+                history:
+                  policy-name: camunda-history-retention-policy
+                  rollover-interval: 7d
+
+# Prometheus, as day 28 scrapes it. This renders a ServiceMonitor, which needs the Prometheus Operator's CRDs.
+prometheusServiceMonitor:
+  enabled: true

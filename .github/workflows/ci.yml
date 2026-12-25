@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest pyyaml promql-parser
+      - run: pip install pytest pyyaml promql-parser kubernetes-validate
       # The day 27 repo test counts the tests of python/tests/test_security_settings.py, which only collect when the
       # Python project and its SDK are installed. Without this line that test failed on the day 27 commit.
       - run: pip install -e "python[dev]"
@@ -20,9 +20,14 @@ jobs:
       # Day 28: alert rules, dashboard and runbook against the metric names of the 8.10 metrics page; every PromQL
       # expression is parsed here (the checker fails without the parser). Nothing is evaluated.
       - run: python tools/validate_monitoring.py --require-promql
+      # Day 29: manifests, Helm values and the Compose file against the rules of the day 29 notes, and every Kubernetes
+      # object against its offline schema (the checker fails without kubernetes-validate). Nothing is applied.
+      - run: python tools/validate_deploy.py --require-schema
       - run: pytest -q
       - run: pytest -q
         working-directory: Day-28
+      - run: pytest -q
+        working-directory: Day-29
 
   java:
     runs-on: ubuntu-latest
@@ -210,3 +215,40 @@ jobs:
         run: |
           docker compose --file python/compose.yaml logs || true
           cd "$CAMUNDA_DIR" && docker compose logs --tail 100 orchestration || true
+
+  # Day 29: does Docker Compose expand the order services' file, for both profiles? It only expands: no container is
+  # started and no image is pulled. The values are placeholders, there to satisfy the required variables.
+  deploy-config:
+    runs-on: ubuntu-latest
+    env:
+      ORDER_APP_IMAGE: registry.example.com/camunda30/order-app:ci
+      ORDER_WORKER_IMAGE: registry.example.com/camunda30/order-worker:ci
+      CAMUNDA_REST_ADDRESS: http://orchestration:8080
+      CAMUNDA_CLIENT_RESTADDRESS: http://orchestration:8080
+      CAMUNDA_CLIENT_GRPCADDRESS: http://orchestration:26500
+      CAMUNDA_CLIENT_ID: order-services
+      CAMUNDA_OAUTH_URL: https://login.example.com/token
+      CAMUNDA_ISSUER_URL: https://login.example.com
+      PAYMENT_API_BASE_URL: https://payments.example.com
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile python config --quiet
+        working-directory: deploy/compose
+      - run: docker compose --profile java config --quiet
+        working-directory: deploy/compose
+
+  # Day 29: do the Helm values render with the chart? NOT YET RUN: this is the first real check of
+  # deploy/kubernetes/camunda/orchestration-values.yaml. It may not pass on its first run (chart 15.5.1 is the
+  # newest 8.10 chart on the version matrix page of 2026-12-26, an assumption about what this repository wants), so
+  # it is allowed to fail until someone has read its output. When it passes, remove continue-on-error.
+  helm-template:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: helm version
+      - run: helm repo add camunda https://helm.camunda.io
+      - run: >
+          helm template camunda camunda/camunda-platform --version 15.5.1 --namespace orchestration
+          --values deploy/kubernetes/camunda/orchestration-values.yaml > rendered.yaml
+      - run: grep -c '^kind:' rendered.yaml

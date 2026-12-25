@@ -1,0 +1,16 @@
+# Day 29: the namespace of the order services.
+#
+# The labels ask the Pod Security Admission controller of Kubernetes to refuse any pod in this namespace that breaks
+# the "restricted" profile of the Pod Security Standards (read on 2026-12-26: no privilege escalation, run as a
+# non-root user, a seccomp profile, all capabilities dropped, only the volume types of the restricted list).
+# The workloads of this folder are written to pass it; tools/validate_deploy.py checks the same rules before apply.
+#
+# Apply the files of common/ and of ONE implementation (python/ or java/), never both: both keep their own stock.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: order-services
+  labels:
+    app.kubernetes.io/part-of: order-management
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

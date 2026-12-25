@@ -1,0 +1,158 @@
+# Day 29: the Python order application (camunda30-order-app, days 20 and 21) as a StatefulSet.
+#
+# WHY A STATEFULSET AND ONE REPLICA. The inventory worker keeps stock and reservations in a SQLite file
+# (INVENTORY_DB) that lives on this pod's own volume. Two replicas would be two separate stocks, and the same SKU could
+# be sold twice. A StatefulSet stops the old pod before it starts the new one, which a Deployment with the default
+# rolling update would not: during that overlap both pods would take jobs. To run more than one replica, the stock has
+# to move to a shared database first (the final project names PostgreSQL). tools/validate_deploy.py enforces this.
+#
+# BEFORE YOU APPLY, replace: the image (registry and tag, set by the pipeline), the hosts of the identity provider and
+# the payment API (example.com), the release name and namespace in CAMUNDA_REST_ADDRESS if yours differ, and create
+# the two Secrets below. No Secret is stored in this repository.
+#
+#   kubectl create secret generic order-app-camunda  -n order-services --from-file=client-secret=<file>
+#   kubectl create secret generic order-app-payment  -n order-services --from-file=token=<file>
+#
+# NOT RUN: nothing here was applied to a cluster. The schema of every object was checked offline with
+# kubernetes-validate, and the rules of tools/validate_deploy.py hold.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-app-config
+  namespace: order-services
+  labels:
+    app.kubernetes.io/name: order-app
+    app.kubernetes.io/part-of: order-management
+data:
+  # Day 15 and day 27 names, read by the Python SDK and by camunda30. The service name "camunda-zeebe-gateway" and the
+  # ports come from the port-forward commands of the 8.10 Helm pages, for a release called "camunda" in the namespace
+  # "orchestration". REST only: the Python SDK is a REST client.
+  CAMUNDA_REST_ADDRESS: http://camunda-zeebe-gateway.orchestration.svc.cluster.local:8080
+  CAMUNDA_AUTH_STRATEGY: OAUTH
+  CAMUNDA_CLIENT_ID: order-services
+  CAMUNDA_OAUTH_URL: https://login.example.com/realms/camunda-platform/protocol/openid-connect/token
+  CAMUNDA_TOKEN_AUDIENCE: orchestration-api
+  CAMUNDA_CLIENT_SECRET_FILE: /run/secrets/camunda/client-secret
+  # Day 27 refuses credentials over plain http to another machine. The gateway inside the cluster speaks plain http
+  # (the production page says in-cluster connections are plaintext unless a service mesh encrypts them), so the
+  # refusal is lifted for this one address. The rule of tools/validate_deploy.py: only for a *.svc.cluster.local host.
+  CAMUNDA30_ALLOW_PLAINTEXT_CREDENTIALS: "true"
+  # The payment API is outside the cluster. Replace the host. The stub of day 11 is for development only.
+  PAYMENT_API_BASE_URL: https://payments.example.com
+  PAYMENT_API_TOKEN_FILE: /run/secrets/payment/token
+  PAYMENT_API_TIMEOUT_SECONDS: "10"
+  # Longer than this, running jobs are cancelled. terminationGracePeriodSeconds below has to be larger.
+  ORDER_APP_DRAIN_SECONDS: "15"
+  ORDER_APP_LOG_FORMAT: json
+  ORDER_APP_LOG_LEVEL: INFO
+  INVENTORY_DB: /data/stock.db
+  # Demo stock for a new database. It fills an empty database only. A real stock comes from the system that owns it.
+  INVENTORY_SEED: BOLT-10=100,NUT-20=100,WASHER-30=50
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-app
+  namespace: order-services
+  labels:
+    app.kubernetes.io/name: order-app
+    app.kubernetes.io/part-of: order-management
+spec:
+  # Headless, no ports: the application opens none. It exists because a StatefulSet names a governing service.
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: order-app
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: order-app
+  namespace: order-services
+  labels:
+    app.kubernetes.io/name: order-app
+    app.kubernetes.io/part-of: order-management
+spec:
+  serviceName: order-app
+  replicas: 1
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: order-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: order-app
+        app.kubernetes.io/part-of: order-management
+    spec:
+      # The application does not call the Kubernetes API, so it gets no token (the production page advises this).
+      automountServiceAccountToken: false
+      # Longer than ORDER_APP_DRAIN_SECONDS, so running jobs can finish before the kubelet kills the process.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: order-app
+          # The tag is set by the pipeline (docs/day29_production_deployment.md, CI/CD). Never "latest".
+          image: registry.example.com/camunda30/order-app:REPLACE_WITH_BUILD_TAG
+          envFrom:
+            - configMapRef:
+                name: order-app-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          # No ports and no probes: the application opens no port (Dockerfile of day 21), so there is nothing to probe.
+          # Kubernetes restarts it when the process exits. A worker that is alive but stuck is not detected; a health
+          # endpoint is the first thing to add (docs/day29_production_deployment.md, "Not verified" and next steps).
+          #
+          # Starting points, not measurements. The memory request equals the limit so the pod is never squeezed by its
+          # neighbours.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: camunda-secret
+              mountPath: /run/secrets/camunda
+              readOnly: true
+            - name: payment-secret
+              mountPath: /run/secrets/payment
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: camunda-secret
+          secret:
+            secretName: order-app-camunda
+        - name: payment-secret
+          secret:
+            secretName: order-app-payment
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
